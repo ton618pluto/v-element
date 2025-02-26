@@ -1,13 +1,20 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import Button from './components/Button/Button.vue';
+import Collapse from './components/Collapse/Collapse.vue';
+import CollapseItem from './components/Collapse/CollapseItem.vue';
 import type {ButtonInstance} from './components/Button/types'
 const buttonRef=ref<ButtonInstance | null>(null)
+
+const openValue=ref(['a'])
 onMounted(()=>{
   if (buttonRef.value){
     console.log('buttonRef',buttonRef.value.ref);
   }
   
+  // setTimeout(()=>{
+  //   openValue.value=['a','b']
+  // },2000)
 })
 </script>
 
@@ -39,6 +46,24 @@ onMounted(()=>{
       <Button type="info" plain>Info</Button>
       <Button type="warning" plain>Warning</Button>
       <Button type="danger" plain>Danger</Button>
+    </div>
+    <div>
+      <Collapse v-model="openValue" accordion>
+        <CollapseItem name="a">
+          <template #title>
+            <h1>nice title</h1>
+          </template>
+          <h1>headline title</h1>
+          <div>this is content</div>
+        </CollapseItem>
+        <CollapseItem name="b" title="nice b">
+          <div>this is test b</div>
+        </CollapseItem>
+        <CollapseItem name="c" title="nice c" disabled>
+          <div>this is test c</div>
+        </CollapseItem>
+      </Collapse>
+      {{ openValue }}
     </div>
   </main>
   <hr>

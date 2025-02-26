@@ -19,7 +19,7 @@
     --vk-color-$(val)-dark-2: mix(#000, $(color), .2);
   }
 
-  --vk-color-white: #ffffff;
+  /* --vk-color-white: #ffffff;
   --vk-color-black: #000000;
   --vk-color-primary: #409eff;
   --vk-color-primary-light-3: #79b8ff;
@@ -55,7 +55,7 @@
   --vk-color-info-light-7: #dedfe0;
   --vk-color-info-light-8: #e9e9eb;
   --vk-color-info-light-9: #f4f4f5;
-  --vk-color-info-dark-2: #73767a;
+  --vk-color-info-dark-2: #73767a; */
 
   --vk-bg-color: #ffffff;
   --vk-bg-color-page: #f2f3f5;
