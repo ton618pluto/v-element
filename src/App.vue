@@ -3,10 +3,12 @@ import { onMounted, ref } from 'vue';
 import Button from './components/Button/Button.vue';
 import Collapse from './components/Collapse/Collapse.vue';
 import CollapseItem from './components/Collapse/CollapseItem.vue';
+import Icon from './components/Icon/Icon.vue';
 import type {ButtonInstance} from './components/Button/types'
 const buttonRef=ref<ButtonInstance | null>(null)
-
 const openValue=ref(['a'])
+const size=ref<any>('3x')
+
 onMounted(()=>{
   if (buttonRef.value){
     console.log('buttonRef',buttonRef.value.ref);
@@ -15,11 +17,17 @@ onMounted(()=>{
   // setTimeout(()=>{
   //   openValue.value=['a','b']
   // },2000)
+
+  setTimeout(()=>{
+    size.value='2xl'
+  },2000)
 })
 </script>
 
 <template>
   <header>
+    <Icon :icon="['fas', 'user-secret']" />
+    <Icon icon="arrow-up" :size="size" spin type="success" color="wheat"/>
     <img alt="Vue logo" class="logo" src="./assets/logo.svg" width="125" height="125" />
   </header>
 
@@ -47,19 +55,23 @@ onMounted(()=>{
       <Button type="warning" plain>Warning</Button>
       <Button type="danger" plain>Danger</Button>
     </div>
+    <div style="margin: 20px 0;">
+      <Button size="large" loading>Loading</Button>
+      <Button size="large" icon="arrow-up">icon</Button>
+    </div>
     <div>
       <Collapse v-model="openValue" accordion>
-        <CollapseItem name="a">
+        <CollapseItem name="a" title="title a">
           <template #title>
-            <h1>nice title</h1>
+            <h1>title a</h1>
           </template>
           <h1>headline title</h1>
           <div>this is content</div>
         </CollapseItem>
-        <CollapseItem name="b" title="nice b">
+        <CollapseItem name="b" title="title b">
           <div>this is test b</div>
         </CollapseItem>
-        <CollapseItem name="c" title="nice c" disabled>
+        <CollapseItem name="c" title="title c disabled" disabled>
           <div>this is test c</div>
         </CollapseItem>
       </Collapse>

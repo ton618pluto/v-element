@@ -9,17 +9,23 @@
             'is-round':round,
             'is-circle':circle,
             'is-disabled':disabled,
+            'is-loading':loading,
         }"
-        :disabled="disabled"
+        :disabled="disabled || loading"
         :autofocus="autofocus"
         :type="nativeType"
     >
-    <span><slot /></span>
+        <Icon spin icon="spinner" v-if="loading"></Icon>
+        <Icon :icon="icon" v-if="icon"></Icon>
+        <span>
+            <slot />
+        </span>
     </button>
 </template>
 <script lang="ts" setup>
 import { ref } from 'vue';
 import type {ButtonProps} from './types'
+import Icon from '../Icon/Icon.vue';
 defineOptions({
     name:'VkButton'
 })

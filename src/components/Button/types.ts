@@ -1,5 +1,5 @@
 export type ButtonType='primary' | 'success' | 'warning' | 'danger' | 'info'
-export type ButtonSize='lager' | 'small'
+export type ButtonSize='large' | 'small'
 export type NativeType='button' | 'submit' | 'reset'
 
 export interface ButtonProps{
@@ -11,6 +11,8 @@ export interface ButtonProps{
     disabled?: boolean;
     nativeType?: NativeType;
     autofocus?:boolean;
+    icon?:string;
+    loading?:boolean;
 }
 
 export interface ButtonInstance{

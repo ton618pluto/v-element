@@ -28,7 +28,9 @@ export default defineConfigWithVueTs(
   {
     rules:{
       '@typescript-eslint/no-require-imports':'off',
-      'vue/multi-word-component-names':'off'
+      'vue/multi-word-component-names':'off',
+      '@typescript-eslint/no-explicit-any':'off',
+      '@typescript-eslint/no-unsafe-function-type':'off',
     }
   }
 )

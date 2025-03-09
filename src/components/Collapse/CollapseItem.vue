@@ -1,8 +1,8 @@
 <template>
     <div class="vk-collapse-item" :class="{'is-disabled':disabled}">
-        <div class="vk-collapse-item__header" :id="`item-header-${name}`" @click="handleClick">
-            <slot name="title"></slot>
-            {{ title }}
+        <div class="vk-collapse-item__header" :id="`item-header-${name}`" @click="handleClick" :class="{'is-disabled':disabled,'is-active':isActive}">
+            <slot name="title">{{ title }}</slot>
+            <Icon icon="angle-right" class="header-angle" />
         </div>
         <Transition name="slide" v-on="transitionEvents">
             <div class="vk-collapse-item__wrapper" v-show="isActive">
@@ -17,6 +17,7 @@
 <script setup lang="ts">
 import { inject,computed } from "vue";
 import { collapseContextKey, type CollapseItemProps } from "./types";
+import Icon from "../Icon/Icon.vue";
 
 defineOptions({
     name:'VkCollapseItem'
@@ -60,7 +61,5 @@ const transitionEvents:Record<string,(el:HTMLElement)=>void>={
 </script>
 
 <style>
-.vk-collapse-item__header{
-    font-size: 30px;
-}
+
 </style>
