@@ -15,6 +15,7 @@ export interface ButtonProps{
     loading?:boolean;
 }
 
+// 将Button组件内的button标签暴露出去
 export interface ButtonInstance{
     ref:HTMLButtonElement
 }

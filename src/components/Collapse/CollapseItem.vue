@@ -1,5 +1,7 @@
+<!-- CollapseItem.vue -->
 <template>
     <div class="vk-collapse-item" :class="{'is-disabled':disabled}">
+        <!-- handleClick为打开或关闭item的事件 -->
         <div class="vk-collapse-item__header" :id="`item-header-${name}`" @click="handleClick" :class="{'is-disabled':disabled,'is-active':isActive}">
             <slot name="title">{{ title }}</slot>
             <Icon icon="angle-right" class="header-angle" />
@@ -15,6 +17,7 @@
 </template>
 
 <script setup lang="ts">
+// import { inject,computed,onUpdated } from "vue";
 import { inject,computed } from "vue";
 import { collapseContextKey, type CollapseItemProps } from "./types";
 import Icon from "../Icon/Icon.vue";
@@ -27,6 +30,14 @@ const props=defineProps<CollapseItemProps>()
 // 获取父组件传递过来的数据和事件
 const collapseContext=inject(collapseContextKey)
 const isActive=computed(()=>collapseContext?.activeNames.value.includes(props.name))
+
+// onUpdated(()=>{
+//     console.log('CollapseItem:onUpdated:',collapseContext?.activeNames.value);
+// })
+
+// onMounted(()=>{
+//     console.log('CollapseItem:onMounted:',collapseContext?.activeNames.value);
+// })
 
 const handleClick=()=>{
     if(props.disabled) return

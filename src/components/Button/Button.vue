@@ -3,7 +3,7 @@
         ref="_ref"
         class="vk-button"
         :class="{
-            [`vk-button--${type}`]:type,
+            [`vk-button--${type}`]:type,  /* 动态绑定class */
             [`vk-button--${size}`]:size,
             'is-plain':plain,
             'is-round':round,

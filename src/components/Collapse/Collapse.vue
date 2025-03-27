@@ -1,3 +1,4 @@
+<!-- Collapse.vue -->
 <template>
     <div class="vk-collapse">
         <slot/>
@@ -5,7 +6,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref,provide, watch } from 'vue';
+// import { ref,provide,watch,onUpdated,onMounted} from 'vue';
+import { ref,provide,watch} from 'vue';
 import {collapseContextKey, type NameType,type CollapseProps,type CollapseEmits} from './types'
 defineOptions({
     name:'VkCollapse'
@@ -13,12 +15,26 @@ defineOptions({
 
 const props=defineProps<CollapseProps>()
 const emits=defineEmits<CollapseEmits>()
+
+
 const activeNames=ref<NameType[]>(props.modelValue)
+
+// onUpdated(()=>{
+//     console.log('Collapse:onUpdated:',activeNames.value);
+//     // activeNames.value=props.modelValue
+// })
+
+// onMounted(()=>{
+//     console.log('Collapse:onMounted:',activeNames.value);
+// })
 watch(()=>props.modelValue,()=>{
     activeNames.value=props.modelValue
+    
+    if (props.accordion && activeNames.value.length>1){
+        console.warn('accordion mode should only have one active item')
+    }
 })
 if (props.accordion && activeNames.value.length>1){
-    
     console.warn('accordion mode should only have one active item')
 }
 const handleItemClick=(item: NameType)=>{
@@ -39,6 +55,7 @@ const handleItemClick=(item: NameType)=>{
     emits('change',_activeNames)
 }
 
+// 这里为什么使用provide和inject
 provide(collapseContextKey,{
     activeNames,
     handleItemClick

@@ -1,20 +1,30 @@
 .vk-button {
+  /* 定义button的css变量，var后面的变量来自vars.css */
+  /* Button默认状态下的字体、边框、背景颜色、文字颜色 */
   --vk-button-font-weight: var(--vk-font-weight-primary);
   --vk-button-border-color: var(--vk-border-color);
   --vk-button-bg-color: var(--vk-fill-color-blank);
   --vk-button-text-color: var(--vk-text-color-regular);
+
+  /* Button的disabled状态下的字体、边框、背景颜色、文字颜色 */
   --vk-button-disabled-text-color: var(--vk-disabled-text-color);
   --vk-button-disabled-bg-color: var(--vk-fill-color-blank);
   --vk-button-disabled-border-color: var(--vk-border-color-light);
+
+  /* Button鼠标经过状态下的字体、边框、背景颜色、文字颜色 */
   --vk-button-hover-text-color: var(--vk-color-primary);
   --vk-button-hover-bg-color: var(--vk-color-primary-light-9);
   --vk-button-hover-border-color: var(--vk-color-primary-light-7);
+
+  /* Button点击状态下的字体、边框、背景颜色、文字颜色 */
   --vk-button-active-text-color: var(--vk-button-hover-text-color);
   --vk-button-active-border-color: var(--vk-color-primary);
   --vk-button-active-bg-color: var(--vk-button-hover-bg-color);
   --vk-button-outline-color: var(--vk-color-primary-light-5);
   --vk-button-active-color: var(--vk-text-color-primary);
 }
+
+/* 默认状态下的button */
 .vk-button {
   display: inline-flex;
   justify-content: center;
@@ -41,6 +51,8 @@
   & + & {
     margin-left: 12px;
   }
+
+  /* 经过按钮时改变样式 */
   &:hover,
   &:focus {
     color: var(--vk-button-hover-text-color);
@@ -48,27 +60,34 @@
     background-color: var(--vk-button-hover-bg-color);
     outline: none;    
   }
+
+  /* 点击按钮时改变样式 */
   &:active {
     color: var(--vk-button-active-text-color);
     border-color: var(--vk-button-active-border-color);
     background-color: var(--vk-button-active-bg-color);
     outline: none;
   }
+
+  /* 平铺按钮的样式 */
   &.is-plain {
     --vk-button-hover-text-color: var(--vk-color-primary);
     --vk-button-hover-bg-color: var(--vk-fill-color-blank);
     --vk-button-hover-border-color: var(--vk-color-primary);    
   }
-  /*round*/
+
+  /*圆角按钮的样式*/
   &.is-round {
     border-radius: var(--vk-border-radius-round);
   }
-  /*circle*/
+
+  /*圆形按钮的样式*/
   &.is-circle {
     border-radius: 50%;
     padding: 8px;
   }
-  /*disabled*/
+
+  /*disabled按钮的样式*/
   &.is-disabled, &.is-disabled:hover, &.is-disabled:focus, 
   &[disabled], &[disabled]:hover, &[disabled]:focus 
   {
@@ -82,6 +101,8 @@
     margin-left: 6px;
   }
 }
+
+/* 各种类型按钮的样式 */
 @each $val in primary,success,warning,info,danger {
   .vk-button--$(val) {
     --vk-button-text-color: var(--vk-color-white);
@@ -98,6 +119,8 @@
     --vk-button-disabled-bg-color: var(--vk-color-$(val)-light-5);
     --vk-button-disabled-border-color: var(--vk-color-$(val)-light-5);
   }
+
+  /* 平铺按钮的样式 */
   .vk-button--$(val).is-plain {
     --vk-button-text-color: var(--vk-color-$(val));
     --vk-button-bg-color: var(--vk-color-$(val)-light-9);
@@ -111,6 +134,8 @@
     --vk-button-disabled-border-color: var(--vk-color-$(val)-light-8);
   }
 }
+
+/* 大按钮的样式 */
 .vk-button--large {
   --vk-button-size: 40px;
   height: var(--vk-button-size);
@@ -118,6 +143,8 @@
   font-size: var(--vk-font-size-base);
   border-radius: var(--vk-border-radius-base);
 }
+
+/* 小按钮的样式 */
 .vk-button--small {
   --vk-button-size: 24px;
   height: var(--vk-button-size);
