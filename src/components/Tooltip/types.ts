@@ -16,6 +16,7 @@ export interface TooltipEmits {
 }
 
 export interface TooltipInstance {
+  // (e: 'show') : void;
   show: () => void;
   hide: () => void;
 }

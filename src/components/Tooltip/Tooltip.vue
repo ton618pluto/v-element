@@ -20,6 +20,9 @@ import type { TooltipProps, TooltipEmits, TooltipInstance } from './types'
 import useClickOutside from '../../hooks/useClickOutside'
 import {debounce} from 'lodash-es'
 
+defineOptions({
+  name:'VkTooltip'
+})
 const props = withDefaults(defineProps<TooltipProps>(), {
   placement: 'bottom',
   trigger: 'hover',
@@ -120,7 +123,7 @@ const togglePopper = () => {
 
 useClickOutside(containerElement, () => {
   if (containerElement.value) {
-    if (props.trigger == 'click' && isOpen && !props.manual) {
+    if (props.trigger == 'click' && isOpen.value && !props.manual) {
       // manual为true的话就不用关闭了
       closeFinal()
     }
