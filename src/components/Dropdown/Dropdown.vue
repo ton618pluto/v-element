@@ -64,7 +64,7 @@ const itemClick=(e:MenuOption)=>{
 }
 
 // 暴露事件，这里必须写成闭包函数的形式,不能直接赋值，因为一开始setup执行的时候tooltipRef.value为null
-// 闭包函数运行时可以让tooltipRef.value是最新的值，这样就能正确获取Tooltip实例
+// 闭包函数运行时可以让tooltipRef.value是最新的值，这样就能正确获取Tooltip实例，打开页面测试一下
 // defineExpose<DropdownInstance>({
 //     show:tooltipRef.value?.show,
 //     hide:tooltipRef.value?.hide
