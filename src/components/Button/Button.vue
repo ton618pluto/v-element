@@ -17,7 +17,8 @@
     >
         <Icon spin icon="spinner" v-if="loading"></Icon>
         <Icon :icon="icon" v-if="icon"></Icon>
-        <span>
+        <!-- 若插槽没内容，则不要span，以免使[class*=vk-icon] + span选择器影响布局 -->
+        <span v-if="$slots.default">
             <slot />
         </span>
     </button>

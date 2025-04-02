@@ -28,3 +28,6 @@ coverage
 *.sw?
 
 *.tsbuildinfo
+
+docus/.vitepress/dist
+docus/.vitepress/cache

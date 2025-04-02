@@ -11,6 +11,8 @@ import type {ButtonInstance} from './components/Button/types'
 import Dropdown from './components/Dropdown/Dropdown';
 import type { DropdownInstance } from './components/Dropdown/types';
 import type { MenuOption } from './components/Dropdown/types';
+// import Message from './components/Message/Message.vue';
+import { createMessage } from './components/Message/method';
 // import type {Options} from '@popperjs/core'
 const buttonRef=ref<ButtonInstance | null>(null)
 // const toolTipRef=ref<TooltipInstance | null>(null)
@@ -59,8 +61,13 @@ onMounted(()=>{
   // if (buttonRef.value){
   //   console.log('buttonRef',buttonRef.value.ref);
   // }
+  createMessage({message:'hello world1',duration:0})
+  createMessage({message:'hello world2',duration:2000,showClose:true,type:'success'})
+  createMessage({message:'hello world3',duration:0,showClose:true,type:'danger'})
+  createMessage({message:'hello world4',duration:0,showClose:true,type:'warning'})
 
   setTimeout(()=>{
+    // instance.destroy()
     openValue.value=['a','b']
     // openValue.value.push('b')
     size.value='2xl'
@@ -70,6 +77,7 @@ onMounted(()=>{
 </script>
 
 <template>
+  <!-- <Message message="hello world!" :duration="0" show-close></Message> -->
   <header>
     <Icon :icon="['fas', 'user-secret']" />
     <Icon icon="arrow-up" :size="size" spin type="success" color="wheat"/>
@@ -111,6 +119,7 @@ onMounted(()=>{
       <Button type="info" plain>Info</Button>
       <Button type="warning" plain>Warning</Button>
       <Button type="danger" plain>Danger</Button>
+      <Button icon="arrow-up" circle></Button>
     </div>
     <div style="margin: 20px 0;">
       <Button size="large" loading>Loading</Button>

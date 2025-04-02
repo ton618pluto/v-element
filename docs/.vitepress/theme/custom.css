@@ -1,0 +1,33 @@
+:root {
+  /* --vp-c-brand: var(--vk-color-primary);
+  --vp-c-brand-light: var(--vk-color-primary-light-3);
+  --vp-c-brand-lighter: var(--vk-color-primary-light-5);
+  --vp-c-brand-dark: var(--vk-color-primary-dark-2);
+  --vp-c-brand-darker: #265f99; */
+  /* --vp-c-brand-darker: #b5d8fa; */
+  /* --vp-button-brand-border: var(--vk-color-primary-light-3);
+  --vp-button-brand-hover-border: var(--vk-color-primary-light-5); */
+  /* --vp-button-brand-bg: var(--vk-color-primary-light-1); */
+  /* --vp-button-brand-hover-bg: var(--vk-color-primary-light-3); */
+  --vp-c-brand: var(--vk-color-primary);
+  --vp-c-brand-1: var(--vk-color-primary);
+  --vp-c-brand-2: var(--vk-color-primary-light-3);  /* hover */
+  --vp-c-brand-3: var(--vk-color-primary);
+  
+
+  --component-preview-bg: var(--vp-code-block-bg);
+  --component-preview-soft: var(--vp-code-block-bg-light);
+}
+
+body {
+  color: var(--vp-c-text-1);
+}
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p {
+  color: var(--vp-c-text-1);
+}

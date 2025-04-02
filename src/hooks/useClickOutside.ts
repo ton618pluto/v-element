@@ -18,7 +18,8 @@ const useClickOutside=(containerElement:Ref<HTMLElement|undefined>,callback:()=>
     })
 
     onUnmounted(()=>{
-        document.addEventListener('click',handler)
+        // document.addEventListener('click',handler)
+        document.removeEventListener('click',handler)
     })
 }
 

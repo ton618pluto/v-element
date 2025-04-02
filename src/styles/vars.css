@@ -67,7 +67,7 @@
   --vk-disabled-border-color: var(--vk-border-color-light);
   
   /*animation*/
-  --vk-transition-duration: .3s;
+  --vk-transition-duration: .5s;
   --vk-transition-duration-fast: .2s;
 
 }

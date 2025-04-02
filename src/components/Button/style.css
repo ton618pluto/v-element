@@ -83,6 +83,8 @@
 
   /*圆形按钮的样式*/
   &.is-circle {
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
     padding: 8px;
   }
@@ -97,6 +99,8 @@
     background-color: var(--vk-button-disabled-bg-color);
     border-color: var(--vk-button-disabled-border-color);
   }
+
+  /* 对于所有class属性中包含vk-icon的元素后面紧跟着的span元素，将其左边距设置为6像素 */
   [class*=vk-icon] + span {
     margin-left: 6px;
   }

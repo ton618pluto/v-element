@@ -94,8 +94,8 @@ const close = () => {
 }
 
 // 防抖
-const openDebounce=debounce(open,props.openDelay*1000)
-const closeDebounce=debounce(close,props.closeDelay*1000)
+const openDebounce=debounce(open,props.openDelay)
+const closeDebounce=debounce(close,props.closeDelay)
 const openFinal=()=>{
   // 当open时，应该把上一次的close取消掉
   closeDebounce.cancel()
