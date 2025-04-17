@@ -1,5 +1,4 @@
 // Input/type.ts
-
 export interface InputProps{
     modelValue:string;
     type?:string;
@@ -21,4 +20,9 @@ export interface InputEmits{
     (e:'focus',value:FocusEvent):void;
     (e:'blur',value:FocusEvent):void;
     (e:'clear'):void;
+}
+
+// 导出的ref类型
+export interface InputInstance{
+    ref:HTMLInputElement|HTMLTextAreaElement
 }

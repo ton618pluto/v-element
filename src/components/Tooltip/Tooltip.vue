@@ -127,6 +127,9 @@ useClickOutside(containerElement, () => {
       // manual为true的话就不用关闭了
       closeFinal()
     }
+    if(isOpen.value){
+      emits('click-outside',false)
+    }
   }
 })
 

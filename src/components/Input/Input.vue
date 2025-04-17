@@ -24,6 +24,7 @@
 
                 <slot name="prefix"></slot>
             </span>
+            <!-- v-bind="attrs"接收透传过来的属性 -->
             <input 
                 ref="inputRef"
                 v-bind="attrs"
@@ -93,7 +94,7 @@
 
 <script lang="ts" setup>
 import { computed, nextTick, ref ,useAttrs,watch} from 'vue';
-import type { InputProps,InputEmits } from './type';
+import type { InputProps,InputEmits } from './types';
 import Icon from '../Icon/Icon.vue';
 
 defineOptions({
@@ -118,10 +119,28 @@ watch(()=>props.modelValue,(newValue)=>{
 
 /* focus显示清空内容相关 start */
 const isFcous=ref(false)
+const handleFocus=(event:FocusEvent)=>{
+    isFcous.value=true
+    emits('focus',event)
+}
+const handleBlur=(event:FocusEvent)=>{
+    isFcous.value=false
+    emits('blur',event)
+}
 const showClear=computed(()=>{
     // 只有当允许清除且可用且input里有值且聚焦时，清除图标才可见
     return props.clearable&&!props.disabled&&!!innerValue.value&&isFcous.value
 })
+const NOOP=()=>{}  // 事件占位符
+const clear=()=>{
+    innerValue.value=''
+    emits('update:modelValue','')
+    emits('clear')
+    emits('input','')
+    emits('change','')
+}
+/* focus显示清空内容相关 end */
+
 const handlerInput=()=>{
     // 发射自定义事件去更新外部值
     emits('update:modelValue',innerValue.value)
@@ -132,24 +151,7 @@ const handlerChange=()=>{
     emits('update:modelValue',innerValue.value)
     emits('change',innerValue.value)
 }
-const handleFocus=(event:FocusEvent)=>{
-    isFcous.value=true
-    emits('focus',event)
-}
-const handleBlur=(event:FocusEvent)=>{
-    isFcous.value=false
-    emits('blur',event)
-}
 
-const NOOP=()=>{}  // 事件占位符
-const clear=()=>{
-    innerValue.value=''
-    emits('update:modelValue','')
-    emits('clear')
-    emits('input','')
-    emits('change','')
-}
-/* focus显示清空内容相关 end */
 
 const keepFocus=async ()=>{
     await nextTick()

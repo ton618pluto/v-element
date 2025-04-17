@@ -2,12 +2,12 @@
   "hash": "fb297e13",
   "configHash": "a4c97dd4",
   "lockfileHash": "62d0d77d",
-  "browserHash": "dfe25808",
+  "browserHash": "09b8df81",
   "optimized": {
     "vue": {
       "src": "../../../../node_modules/vue/dist/vue.runtime.esm-bundler.js",
       "file": "vue.js",
-      "fileHash": "19c539f4",
+      "fileHash": "7fa076aa",
       "needsInterop": false
     },
     "vitepress > @vue/devtools-api": {
@@ -19,13 +19,13 @@
     "vitepress > @vueuse/core": {
       "src": "../../../../node_modules/@vueuse/core/index.mjs",
       "file": "vitepress___@vueuse_core.js",
-      "fileHash": "1f06acd7",
+      "fileHash": "96b3feeb",
       "needsInterop": false
     },
     "@vitepress-demo-preview/component": {
       "src": "../../../../node_modules/@vitepress-demo-preview/component/dist/preview-component.js",
       "file": "@vitepress-demo-preview_component.js",
-      "fileHash": "f3640de5",
+      "fileHash": "2a41557d",
       "needsInterop": false
     },
     "lodash-es": {
@@ -37,13 +37,13 @@
     "@fortawesome/vue-fontawesome": {
       "src": "../../../../node_modules/@fortawesome/vue-fontawesome/index.es.js",
       "file": "@fortawesome_vue-fontawesome.js",
-      "fileHash": "162aa90a",
+      "fileHash": "a6352f6b",
       "needsInterop": false
     },
     "@fortawesome/fontawesome-svg-core": {
       "src": "../../../../node_modules/@fortawesome/fontawesome-svg-core/index.mjs",
       "file": "@fortawesome_fontawesome-svg-core.js",
-      "fileHash": "5e78db1a",
+      "fileHash": "0a9f092e",
       "needsInterop": false
     },
     "@fortawesome/free-solid-svg-icons": {
@@ -51,14 +51,20 @@
       "file": "@fortawesome_free-solid-svg-icons.js",
       "fileHash": "1911c574",
       "needsInterop": false
+    },
+    "@popperjs/core": {
+      "src": "../../../../node_modules/@popperjs/core/lib/index.js",
+      "file": "@popperjs_core.js",
+      "fileHash": "1375c320",
+      "needsInterop": false
     }
   },
   "chunks": {
-    "chunk-3IJK52MP": {
-      "file": "chunk-3IJK52MP.js"
-    },
     "chunk-LW4I4DCF": {
       "file": "chunk-LW4I4DCF.js"
+    },
+    "chunk-3IJK52MP": {
+      "file": "chunk-3IJK52MP.js"
     }
   }
 }
