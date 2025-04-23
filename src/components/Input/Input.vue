@@ -93,8 +93,9 @@
 </template>
 
 <script lang="ts" setup>
-import { computed, nextTick, ref ,useAttrs,watch} from 'vue';
+import { computed, inject, nextTick, ref ,useAttrs,watch} from 'vue';
 import type { InputProps,InputEmits } from './types';
+import { formItemContextKey } from '../Form/types';
 import Icon from '../Icon/Icon.vue';
 
 defineOptions({
@@ -110,6 +111,10 @@ const props=withDefaults(defineProps<InputProps>(),{
 
 const emits=defineEmits<InputEmits>()
 const innerValue=ref(props.modelValue)
+const formItemContext=inject(formItemContextKey)
+const runValidation=(trigger?:string)=>{
+    formItemContext?.validate(trigger).catch(e=>console.log(e.errors));
+}
 
 watch(()=>props.modelValue,(newValue)=>{
     // 对props.modelValue进行监听，使得在组件外部改变它的值时也能监听到
@@ -126,6 +131,7 @@ const handleFocus=(event:FocusEvent)=>{
 const handleBlur=(event:FocusEvent)=>{
     isFcous.value=false
     emits('blur',event)
+    runValidation('blur')
 }
 const showClear=computed(()=>{
     // 只有当允许清除且可用且input里有值且聚焦时，清除图标才可见
@@ -145,11 +151,13 @@ const handlerInput=()=>{
     // 发射自定义事件去更新外部值
     emits('update:modelValue',innerValue.value)
     emits('input',innerValue.value)
+    runValidation('input')
 }
 const handlerChange=()=>{
     // 发射自定义事件去更新外部值
     emits('update:modelValue',innerValue.value)
     emits('change',innerValue.value)
+    runValidation('change')
 }
 
 
