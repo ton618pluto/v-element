@@ -1,30 +1,64 @@
 {
-  "name": "v-element",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@ton618_0515/v-element",
+  "version": "1.0.0",
+  "description": "Vue3 components library",
   "type": "module",
+  "author": "Ton618",
+  "license": "MIT",
+  "keywords": [
+    "Component",
+    "UI",
+    "Vue3"
+  ],
+  "homepage": "http://element.vikingship.xyz/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/vikingmute/v-element/"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects":["dist/index.css"],
+  "main": "./dist/umd/v-element.umd.cjs",
+  "module": "./dist/es/v-element.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/es/v-element.js",
+      "require": "./dist/umd/v-element.umd.cjs"
+    },
+    "./dist/": {
+      "import": "./dist/",
+      "require": "./dist/"
+    }
+  },
   "scripts": {
     "dev": "vite",
-    "build": "run-p type-check \"build-only {@}\" --",
+    "build": "npm run build-only && npm run move-style",
     "preview": "vite preview",
     "test:unit": "vitest",
-    "build-only": "vite build",
+    "build-only": "run-p build-es build-umd",
+    "build-umd": "vite build --config vite.umd.config.ts",
+    "build-es": "vite build --config vite.es.config.ts",
+    "move-style":"move-file dist/es/index.css dist/index.css",
     "type-check": "vue-tsc --build",
     "lint": "eslint . --fix",
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
-    "docs:preview": "vitepress preview docs"
+    "docs:preview": "vitepress preview docs",
+    "prepublishOnly": "npm run build"
   },
   "dependencies": {
     "@fortawesome/fontawesome-svg-core": "^6.7.2",
     "@fortawesome/free-solid-svg-icons": "^6.7.2",
     "@fortawesome/vue-fontawesome": "^3.0.8",
     "@popperjs/core": "^2.11.8",
-    "@vitepress-demo-preview/component": "^2.3.2",
-    "@vitepress-demo-preview/plugin": "^1.4.0",
     "async-validator": "^4.2.5",
     "axios": "^1.8.1",
-    "lodash-es": "^4.17.21",
+    "lodash-es": "^4.17.21"
+  },
+  "peerDependencies": {
     "vue": "^3.5.13"
   },
   "devDependencies": {
@@ -34,6 +68,8 @@
     "@types/node": "^22.13.1",
     "@vitejs/plugin-vue": "^5.2.1",
     "@vitejs/plugin-vue-jsx": "^4.1.1",
+    "@vitepress-demo-preview/component": "^2.3.2",
+    "@vitepress-demo-preview/plugin": "^1.4.0",
     "@vitest/eslint-plugin": "1.1.25",
     "@vue/eslint-config-typescript": "^14.3.0",
     "@vue/test-utils": "^2.4.6",
@@ -42,6 +78,7 @@
     "eslint-plugin-vue": "^9.32.0",
     "jiti": "^2.4.2",
     "jsdom": "^26.0.0",
+    "move-file-cli": "^3.0.0",
     "npm-run-all2": "^7.0.2",
     "postcss-color-mix": "^1.1.0",
     "postcss-each": "^1.1.0",
@@ -50,10 +87,12 @@
     "postcss-nested": "^7.0.2",
     "typescript": "~5.7.3",
     "vite": "^6.0.11",
+    "vite-plugin-dts": "^4.5.3",
     "vite-plugin-eslint": "^1.8.1",
     "vite-plugin-vue-devtools": "^7.7.1",
     "vitepress": "^1.6.3",
     "vitest": "^3.0.7",
+    "vue": "^3.5.13",
     "vue-tsc": "^2.2.0"
   }
 }

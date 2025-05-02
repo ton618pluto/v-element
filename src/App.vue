@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref,h } from 'vue';
+import { onMounted, ref,h,inject } from 'vue';
 import Button from './components/Button/Button.vue';
 import Collapse from './components/Collapse/Collapse.vue';
 import CollapseItem from './components/Collapse/CollapseItem.vue';
@@ -24,7 +24,7 @@ const dropdownRef=ref<DropdownInstance|null>(null)
 
 const openValue=ref(['a'])
 const size=ref<any>('3x')
-const trigger=ref<any>('click')
+const trigger=ref<any>('hover')
 
 const testButton=()=>{
   alert('我是Button组件')
@@ -41,10 +41,13 @@ const close=()=>{
   dropdownRef.value?.hide()
 }
 
-// 测试deopdown点击菜单
+// 测试dropdown点击菜单
 const getClickItem=(item:any)=>{
   console.log(item);
 }
+
+console.log(inject('test'));
+
 
 // const testTooltipVisible=(val:boolean)=>{
 //   console.log(val);
@@ -98,6 +101,8 @@ onMounted(()=>{
 
   <main>
     <div>
+      <!-- {{ $echo('world!!') }}&nbsp;&nbsp; -->
+      <v-button type="success">成功了!!</v-button>
       <Button ref="buttonRef" @click="testButton">test Button</Button>
       <Button plain @click="open">Plain Button</Button>
       <Button @click="close" round>Round Button</Button>

@@ -6,11 +6,13 @@ import {fas} from '@fortawesome/free-solid-svg-icons'
 import { createApp } from 'vue'
 import App from './App.vue'
 // import App from './App2.vue'
+import testPlugin from './test.plugin'
 
 library.add(fas)
 
 // console.log(App.render?.toString())
 
-createApp(App)
+const app=createApp(App)
 // .component('font-awesome-icon',FontAwesomeIcon)
-.mount('#app')
+app.use(testPlugin)
+app.mount('#app')

@@ -25,6 +25,10 @@ import Icon from '../Icon/Icon.vue';
 import { computed, onMounted, ref} from 'vue';
 import { getLastBottomOffset } from './method';
 import useEventListener from '@/hooks/useEventListener';
+
+defineOptions({
+    name:'VkMessage'
+})
 // 引入props
 const props = withDefaults(defineProps<MessageProps>(), {
     duration: 3000,
