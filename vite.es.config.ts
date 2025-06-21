@@ -34,6 +34,7 @@ export default defineConfig({
     },
     rollupOptions:{
       external:['vue','@fortawesome/fontawesome-svg-core', '@fortawesome/free-solid-svg-icons', '@fortawesome/vue-fontawesome',  'async-validator', '@popperjs/core', 'axios'],  // 排除掉不想打包的库
+      // external:['vue','async-validator', '@popperjs/core', 'axios'],  // 排除掉不想打包的库
       output:{
         assetFileNames:(chunkInfo)=>{
           // console.log('@',chunkInfo.names,chunkInfo.name);

@@ -21,7 +21,6 @@
         <div class="vk-input__wrapper">
             <!-- prefix slot -->
             <span v-if="$slots.prefix" class="vk-input__prefix">
-
                 <slot name="prefix"></slot>
             </span>
             <!-- v-bind="attrs"接收透传过来的属性 -->
@@ -111,7 +110,7 @@ const props=withDefaults(defineProps<InputProps>(),{
 
 const emits=defineEmits<InputEmits>()
 const innerValue=ref(props.modelValue)
-const formItemContext=inject(formItemContextKey)
+const formItemContext=inject(formItemContextKey,null)  // 提供一个默认值，不然当单独使用Input组件时，会有警告
 const runValidation=(trigger?:string)=>{
     formItemContext?.validate(trigger).catch(e=>console.log(e.errors));
 }

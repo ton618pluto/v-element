@@ -14,7 +14,10 @@ const model = reactive({
   test:''
 })
 const rules = {
-  email: [{ type: 'email', required: true, trigger: 'blur' },{ type: 'string', required: true, trigger: 'input' }  ],
+  email: [
+    { type: 'email', required: true, trigger: 'blur' },
+    { type: 'string', required: true, trigger: 'input' }  
+  ],
   password: [{ type: 'string', required: true, trigger: 'blur', min: 3, max: 5 }],
   confirmPwd: [{ type: 'string', required: true, trigger: 'blur' }, {
     validator: (rule, value) => value === model.password, trigger: 'blur', message: '两个密码必须相同'

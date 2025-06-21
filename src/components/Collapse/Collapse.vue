@@ -16,8 +16,9 @@ defineOptions({
 const props=defineProps<CollapseProps>()
 const emits=defineEmits<CollapseEmits>()
 
-
+// 父组件provide
 const activeNames=ref<NameType[]>(props.modelValue)
+
 
 // onUpdated(()=>{
 //     console.log('Collapse:onUpdated:',activeNames.value);
@@ -37,7 +38,10 @@ watch(()=>props.modelValue,()=>{
 if (props.accordion && activeNames.value.length>1){
     console.warn('accordion mode should only have one active item')
 }
+
+// 更新activeNames的值并发射自定义事件
 const handleItemClick=(item: NameType)=>{
+    /* 更新activeNames start */
     let _activeNames=[...activeNames.value]
     if(props.accordion){
         _activeNames=[activeNames.value[0]==item?'':item]
@@ -51,11 +55,14 @@ const handleItemClick=(item: NameType)=>{
         }
         activeNames.value=_activeNames
     }
+    /* 更新activeNames end */
+
+    // 发射自定义事件
     emits('update:modelValue',_activeNames)
     emits('change',_activeNames)
 }
 
-// 这里为什么使用provide和inject
+// 这里为什么使用provide和inject？
 provide(collapseContextKey,{
     activeNames,
     handleItemClick

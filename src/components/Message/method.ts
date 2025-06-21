@@ -29,12 +29,17 @@ export const createMessage=(props:CreateMessageProps)=>{
     }
 
     const vNode=h(MessageConstructor,newProps) // 用h函数创建一个V组件的Node
+    // console.log(vNode);
+    
     const container=document.createElement('div')
     render(vNode,container)   // render调用后，message组件的setup开始执行
     
     // 会多出一个div，因此取第一个子孩子
     // !为非空断言操作符，告诉ts这个变量不会是null或者undefined
-    document.body.appendChild(container.firstChild!)
+    // document.body.appendChild(container.firstChild!)
+    // console.log(container.firstChild);
+    
+    document.body.appendChild(container.firstElementChild!)
 
     // 生成对应message的实例并加入到Instances中
     const vm=vNode.component!  // 类型断言，不会为null
@@ -66,7 +71,7 @@ export const getLastInstance=()=>{
     return instances.at(-1)
 }
 
-// 获取最后一个元素的偏移值
+// 获取上一个元素的bottomOffset
 export const getLastBottomOffset=(id:string)=>{
     const idx=instances.findIndex((item)=>item.id==id)
     // console.log(id,idx,instances.length);  

@@ -1,4 +1,4 @@
-// 导出组件库
+// 导出组件库，src/index.ts
 import type { App } from "vue";
 import { library } from "@fortawesome/fontawesome-svg-core";
 import { faS } from "@fortawesome/free-solid-svg-icons";

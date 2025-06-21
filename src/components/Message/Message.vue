@@ -1,6 +1,7 @@
-<!-- 模块说明 -->
+<!-- Message.vue -->
 <template>
-    <Transition @enter="updateHeight" @after-leave="destroyComponent" :name="transitionName">
+    <Transition @after-leave="destroyComponent" :name="transitionName">
+    <!-- <Transition @enter="updateHeight" @after-leave="destroyComponent" :name="transitionName"> -->
         <div class="vk-message" v-show="visible" :class="{
             [`vk-message--${type}`]: type,
             'is-close': showClose
@@ -22,7 +23,7 @@
 import type { MessageProps } from './types';
 import RenderVnode from '../Common/RenderVnode';
 import Icon from '../Icon/Icon.vue';
-import { computed, onMounted, ref} from 'vue';
+import { computed, onMounted, ref,nextTick,watch} from 'vue';
 import { getLastBottomOffset } from './method';
 import useEventListener from '@/hooks/useEventListener';
 
@@ -37,6 +38,12 @@ const props = withDefaults(defineProps<MessageProps>(), {
     transitionName: 'fade-up',
 })
 const visible = ref(false)
+// watch(visible, (newValue) => {
+//     if (!newValue) {
+//         // 销毁组件
+//         props.onDestroy()
+//     }
+// })
 // const prevInstance=getLastInstance()
 // console.log('prev',prevInstance);
 /* 进行位置计算的相关操作 start */
@@ -69,23 +76,16 @@ function clearTimer() {
     clearTimeout(timer)
 }
 
-// watch(visible, (newValue) => {
-//     if (!newValue) {
-//         // 销毁组件
-//         props.onDestroy()
-//     }
-// })
-
 // 组件挂载完毕时显示并在duration后关闭组件
 onMounted(() => {
     visible.value = true
     // message组件挂载后更新height的值，这里不能直接取，因为visible变为true后DOM还没更新
-    // nextTick(() => {
-    //     // !非空类型断言，用问号还是会报错，因为不能将undefined赋值给类型为number的height.value
-    //     height.value = messageRef.value!.getBoundingClientRect().height
-    // })
+    nextTick(() => {
+        // !非空类型断言，用问号还是会报错，因为不能将undefined赋值给类型为number的height.value
+        height.value = messageRef.value!.getBoundingClientRect().height
+    })
 
-    startTimer()
+    startTimer()  // 关闭组件的定时器
 })
 
 // 动画完成过程中，更新height

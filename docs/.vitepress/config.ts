@@ -39,6 +39,8 @@ export default defineConfig({
         text:'Basic',
         items:[
           {text:'Button',link:'/components/button'},
+          {text:'Collapse',link:'/components/Collapse'},
+          {text:'Tooltip',link:'/components/Tooltip'},
           {text:'Input',link:'/components/input'},
           {text:'Switch',link:'/components/Switch'},
           {text:'Select',link:'/components/Select'},

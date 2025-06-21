@@ -1,6 +1,6 @@
 {
   "extends": "@vue/tsconfig/tsconfig.dom.json",
-  "include": ["src/index.ts", "src/components/**/*", "src/hooks/**/*"],
+  "include": ["src/index.ts", "src/components/**/*", "src/hooks/**/*"],  // 只有这些文件才要生成类型文件
   // "include": ["env.d.ts", "src/**/*", "src/**/*.vue"],
   "exclude": ["src/**/__tests__/*"],
   "compilerOptions": {

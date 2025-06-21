@@ -6,13 +6,16 @@
             <slot name="title">{{ title }}</slot>
             <Icon icon="angle-right" class="header-angle" />
         </div>
-        <Transition name="slide" v-on="transitionEvents">
-            <div class="vk-collapse-item__wrapper" v-show="isActive">
+        <!-- 实现平滑的CollapseItem面板的展开 start -->
+        <Transition name="slide"  v-on="transitionEvents">
+            <div class="vk-collapse-item__wrapper" v-show="isActive" style="overflow: hidden;">
                 <div class="vk-collapse-item__content" :id="`item-content-${name}`">
+                <!-- <div class="vk-collapse-item__content" :id="`item-content-${name}`"  v-show="isActive"> -->
                     <slot/>
                 </div>
             </div>
         </Transition>
+        <!-- 实现平滑的CollapseItem面板的展开 end -->
     </div>
 </template>
 
@@ -27,7 +30,7 @@ defineOptions({
 })
 const props=defineProps<CollapseItemProps>()
 
-// 获取父组件传递过来的数据和事件
+// 子组件inject，获取父组件传递过来的数据和事件
 const collapseContext=inject(collapseContextKey)
 const isActive=computed(()=>collapseContext?.activeNames.value.includes(props.name))
 
@@ -45,28 +48,32 @@ const handleClick=()=>{
 }
 
 const transitionEvents:Record<string,(el:HTMLElement)=>void>={
+    /* 动画插入DOM元素 start*/
     beforeEnter(el){
         el.style.height=`0px`
-        el.style.overflow='hidden'
+        // el.style.overflow='hidden'
     },
     enter(el){
         el.style.height=`${el.scrollHeight}px`
     },
-    afterEnter(el){
-        el.style.height=''
-        el.style.overflow=''
-    },
+    // afterEnter(el){
+    //     el.style.height=''
+    //     el.style.overflow=''
+    // },
+    /* 动画插入DOM元素 end*/
+    /* 动画移除DOM元素 start*/
     beforeLeave(el){
         el.style.height=`${el.scrollHeight}px`
-        el.style.overflow='hidden'
+        // el.style.overflow='hidden'
     },
     leave(el){
         el.style.height=`0px`
     },
-    afterLeave(el){
-        el.style.height=''
-        el.style.overflow=''
-    },
+    // afterLeave(el){
+    //     el.style.height=''
+    //     el.style.overflow=''
+    // },
+    /* 动画移除DOM元素 end*/
 }
 
 </script>

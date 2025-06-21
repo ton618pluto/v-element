@@ -1,19 +1,23 @@
 // Tooltip.vue
 <template>
   <div class="vk-tooltip" v-on="outerEvents" ref="containerElement">
+    <!-- 触发区 start -->
     <div class="vk-tooltip__trigger" ref="triggerNode" v-on="events">
       <slot />
     </div>
+    <!-- 触发区 end -->
+    <!-- 显示区 start -->
     <Transition :name="transition">
       <div class="vk-tooltip__popper" ref="popperNode" v-if="isOpen">
         <slot name="content">{{ content }}</slot>
         <div id="arrow" data-popper-arrow></div>
       </div>
     </Transition>
+    <!-- 显示区 end -->
   </div>
 </template>
 <script setup lang="ts">
-import { ref, watch, reactive, onUnmounted, computed } from 'vue'
+import { ref, watch, reactive, onUnmounted, computed, useSlots } from 'vue'
 import { createPopper } from '@popperjs/core'
 import type { Instance } from '@popperjs/core'
 import type { TooltipProps, TooltipEmits, TooltipInstance } from './types'
@@ -23,6 +27,9 @@ import {debounce} from 'lodash-es'
 defineOptions({
   name:'VkTooltip'
 })
+
+console.log('slots',useSlots());
+
 const props = withDefaults(defineProps<TooltipProps>(), {
   placement: 'bottom',
   trigger: 'hover',
@@ -94,19 +101,22 @@ const close = () => {
 }
 
 // 防抖
-const openDebounce=debounce(open,props.openDelay)
-const closeDebounce=debounce(close,props.closeDelay)
+const openDebounce=debounce(open,props.openDelay*1000)
+const closeDebounce=debounce(close,props.closeDelay*1000)
 const openFinal=()=>{
   // 当open时，应该把上一次的close取消掉
   closeDebounce.cancel()
   openDebounce()
 }
 
+// const openFinal=open
+
 const closeFinal=()=>{
   // 当close时，应该把上一次的open取消掉
   openDebounce.cancel()
   closeDebounce()
 }
+// const closeFinal=close
 
 // 点击事件的触发
 const togglePopper = () => {

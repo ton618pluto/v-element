@@ -59,3 +59,8 @@
   /* 往右上角移动移动（因为一开始没有translateX(-50%)就是偏右的） */
   transform: translate(-50%, -100%); 
 }
+
+/* .vk-message.fade-up-enter-active,
+.vk-message.fade-up-leave-active{
+  transition: top var(--vk-transition-duration), opacity var(--vk-transition-duration), transform var(--vk-transition-duration);
+} */

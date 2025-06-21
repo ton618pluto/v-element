@@ -1,5 +1,6 @@
 import { isRef, onMounted, onUnmounted, unref, watch, type Ref } from "vue";
 
+// 为一个DOM对象添加一个事件及其回调
 export default function useEventListener(
     target:EventTarget|Ref<EventTarget|null>,  // 添加Ref类型，可以支持Vue，但这时候一般一开始都为空
     event:string,
@@ -17,6 +18,7 @@ export default function useEventListener(
         })
     }
 
+    // 组件销毁时，移除该事件
     onUnmounted(()=>{
         unref(target)?.removeEventListener(event,handler)
     })

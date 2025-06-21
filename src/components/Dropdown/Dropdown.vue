@@ -1,4 +1,4 @@
-<!-- 模块说明 -->
+<!-- Dropdown.vue -->
 <template>
   <div class="vk-dropdown">
     <Tooltip
@@ -10,7 +10,9 @@
         @visible-change="visibleChange"
         ref="tooltipRef"
     >
-        <slot/>
+        <!-- 接收触发区内容的插槽 -->
+        <slot/>  
+        <!-- 将菜单传入展示区 -->
         <template #content>
             <ul class="vk-dropdown__menu">
                 <template v-for="item in menuOptions" :key="item.key">
@@ -21,6 +23,8 @@
                         :id="`dropdown-item-${item.key}`"
                         @click="$event=>itemClick(item)"
                     >
+                        <!-- {{ item.label }} -->
+                        <!-- 渲染vnode -->
                         <RenderVnode :VNode="item.label"/>
                     </li>
                 </template>
@@ -34,7 +38,7 @@
 import type {DropdownProps,DropDownEmits,DropdownInstance, MenuOption} from './types'
 import Tooltip from '../Tooltip/Tooltip.vue';
 import RenderVnode from '../Common/RenderVnode';
-import { ref } from 'vue';
+import { onMounted, ref } from 'vue';
 import type { TooltipInstance } from '../Tooltip';
 defineOptions({
     name:'VkDropdown'
@@ -69,6 +73,12 @@ const itemClick=(e:MenuOption)=>{
 //     show:tooltipRef.value?.show,
 //     hide:tooltipRef.value?.hide
 // })
+
+console.log('tooltipRef',tooltipRef.value);  // null
+
+onMounted(()=>{
+    console.log('tooltipRef在onMounted',tooltipRef.value)
+})
 
 defineExpose<DropdownInstance>({
     'show':()=>tooltipRef.value?.show(),

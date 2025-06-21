@@ -1,3 +1,4 @@
+<!-- FormItem.vue -->
 <template>
     <div
         class="vk-form-item"
@@ -9,11 +10,14 @@
         }"
     >
         <label class="vk-form-item__label">
+            <!-- 支持用户自定义表单项的说明，用作用域插槽传出label -->
             <slot name="label" :label="label">
-                {{ label }}
+                <!-- 没有传入label插槽时，直接显示label即可 -->
+                {{ label }}  
             </slot>
         </label>
         <div class="vk-form-item__content">
+            <!-- 这里的插槽用来接收表单组件 -->
             <slot :validate="validate"></slot>
             <div class="vk-form-item__error-msg" v-if="validateStatus.status==='error'">{{ validateStatus.errorMsg }}</div>
         </div>
@@ -63,7 +67,7 @@ const clearValidate=()=>{
     validateStatus.loading=false
 }
 
-// 恢复表单初始状态
+// 恢复表单初始状态包括了重置校验状态
 const resetField=()=>{
     clearValidate()
     const model=formContext?.model
