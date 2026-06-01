@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>v-element 组件库架构文档 - 面试准备</title>
+    <style>
+        /* Prism 代码高亮样式 - 内联避免CDN问题 */
+        pre[class*="language-"] {
+            color: #abb2bf;
+            background: none;
+            font-family: 'Consolas', 'Monaco', 'Fira Code', monospace;
+            text-align: left;
+            white-space: pre;
+            word-spacing: normal;
+            word-break: normal;
+            word-wrap: normal;
+            line-height: 1.6;
+            tab-size: 4;
+            hyphens: none;
+            background: #282c34;
+            border-radius: 8px;
+            padding: 20px;
+            overflow: auto;
+            margin: 15px 0;
+        }
+        code[class*="language-"], pre[class*="language-"] { font-size: 14px; }
+        .token.comment, .token.prolog, .token.doctype, .token.cdata { color: #5c6370; font-style: italic; }
+        .token.punctuation { color: #abb2bf; }
+        .token.property, .token.tag, .token.boolean, .token.number, .token.constant, .token.symbol, .token.deleted { color: #e06c75; }
+        .token.selector, .token.attr-name, .token.string, .token.char, .token.builtin, .token.inserted { color: #98c379; }
+        .token.operator, .token.entity, .token.url, .language-css .token.string, .style .token.string { color: #56b6c2; }
+        .token.atrule, .token.attr-value, .token.keyword { color: #c678dd; }
+        .token.function, .token.class-name { color: #61afef; }
+        .token.regex, .token.important, .token.variable { color: #c678dd; }
+
+        :root {
+            --primary: #409eff;
+            --primary-light: #ecf5ff;
+            --success: #67c23a;
+            --warning: #e6a23c;
+            --danger: #f56c6c;
+            --info: #909399;
+            --text-primary: #303133;
+            --text-regular: #606266;
+            --text-secondary: #909399;
+            --border: #dcdfe6;
+            --bg-white: #ffffff;
+            --bg-gray: #f5f7fa;
+            --shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e7ed 100%);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        /* 头部 */
+        .header {
+            text-align: center;
+            margin-bottom: 50px;
+            position: relative;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, var(--primary) 0%, #66b1ff 100%);
+            border-radius: 20px;
+            opacity: 0.15;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary) 0%, #66b1ff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+
+        .header .subtitle {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+        }
+
+        .header .badge {
+            display: inline-block;
+            margin-top: 15px;
+            padding: 6px 16px;
+            background: var(--primary-light);
+            color: var(--primary);
+            border-radius: 20px;
+            font-size: 0.875rem;
+        }
+
+        /* 卡片 */
+        .card {
+            background: var(--bg-white);
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+        }
+
+        .card-title {
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid var(--primary-light);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-title::before {
+            content: '';
+            width: 4px;
+            height: 24px;
+            background: var(--primary);
+            border-radius: 2px;
+        }
+
+        /* 表格 */
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        th, td {
+            padding: 12px 16px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background: var(--bg-gray);
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        tr:hover {
+            background: var(--primary-light);
+        }
+
+        /* 代码块 */
+        pre {
+            background: #282c34 !important;
+            border-radius: 8px;
+            padding: 20px !important;
+            overflow-x: auto;
+            margin: 15px 0;
+        }
+
+        code {
+            font-family: 'Fira Code', 'Consolas', monospace;
+            font-size: 0.85rem;
+        }
+
+        .code-inline {
+            background: var(--primary-light);
+            color: var(--primary);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.85rem;
+        }
+
+        /* 标签 */
+        .tag {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            margin-right: 8px;
+            margin-bottom: 8px;
+        }
+
+        .tag-primary { background: var(--primary-light); color: var(--primary); }
+        .tag-success { background: #f0f9eb; color: var(--success); }
+        .tag-warning { background: #fdf6ec; color: var(--warning); }
+        .tag-danger { background: #fef0f0; color: var(--danger); }
+        .tag-info { background: #f4f4f5; color: var(--info); }
+
+        /* 目录树 */
+        .tree {
+            font-family: 'Fira Code', monospace;
+            font-size: 0.85rem;
+            line-height: 1.8;
+        }
+
+        .tree-line {
+            color: var(--text-secondary);
+        }
+
+        .tree-folder { color: var(--primary); }
+        .tree-file { color: var(--success); }
+
+        /* 网格 */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .grid-item {
+            background: var(--bg-gray);
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .grid-icon {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .grid-title {
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .grid-desc {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        /* 面试要点 */
+        .interview-point {
+            display: flex;
+            align-items: flex-start;
+            padding: 15px 0;
+            border-bottom: 1px dashed var(--border);
+        }
+
+        .interview-point:last-child {
+            border-bottom: none;
+        }
+
+        .point-number {
+            width: 28px;
+            height: 28px;
+            background: var(--primary);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-right: 15px;
+            flex-shrink: 0;
+        }
+
+        .point-content h4 {
+            font-size: 1rem;
+            margin-bottom: 5px;
+        }
+
+        .point-content p {
+            font-size: 0.9rem;
+            color: var(--text-regular);
+        }
+
+        /* 特性列表 */
+        .feature-list {
+            list-style: none;
+        }
+
+        .feature-list li {
+            padding: 10px 0;
+            padding-left: 25px;
+            position: relative;
+        }
+
+        .feature-list li::before {
+            content: '✓';
+            position: absolute;
+            left: 0;
+            color: var(--success);
+            font-weight: bold;
+        }
+
+        /* 脚注 */
+        .footer {
+            text-align: center;
+            padding: 40px 0;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px 15px;
+            }
+
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .card {
+                padding: 20px;
+            }
+
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 动画 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card {
+            animation: fadeIn 0.5s ease forwards;
+        }
+
+        .card:nth-child(1) { animation-delay: 0.1s; }
+        .card:nth-child(2) { animation-delay: 0.2s; }
+        .card:nth-child(3) { animation-delay: 0.3s; }
+        .card:nth-child(4) { animation-delay: 0.4s; }
+        .card:nth-child(5) { animation-delay: 0.5s; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <header class="header">
+            <h1>v-element</h1>
+            <p class="subtitle">Vue3 + TypeScript 组件库架构文档</p>
+            <span class="badge">🎯 面试准备专用</span>
+        </header>
+
+        <!-- 项目概览 -->
+        <div class="card">
+            <h2 class="card-title">📋 项目概览</h2>
+            <p style="margin-bottom: 20px;">
+                这是一个基于 <span class="code-inline">Vue 3 + TypeScript</span> 开发的 UI 组件库，已发布到 npm，
+                采用现代构建工具 <span class="code-inline">Vite</span> 进行打包，支持 ESM 和 UMD 双模式输出。
+            </p>
+            <div class="grid">
+                <div class="grid-item">
+                    <div class="grid-icon">📦</div>
+                    <div class="grid-title">包名</div>
+                    <div class="grid-desc">@ton618_0515/v-element</div>
+                </div>
+                <div class="grid-item">
+                    <div class="grid-icon">🏷️</div>
+                    <div class="grid-title">版本</div>
+                    <div class="grid-desc">v1.0.2</div>
+                </div>
+                <div class="grid-item">
+                    <div class="grid-icon">🔧</div>
+                    <div class="grid-title">技术栈</div>
+                    <div class="grid-desc">Vue3 + TS + Vite</div>
+                </div>
+                <div class="grid-item">
+                    <div class="grid-icon">📚</div>
+                    <div class="grid-title">组件数量</div>
+                    <div class="grid-desc">12+ 个组件</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 技术栈 -->
+        <div class="card">
+            <h2 class="card-title">🛠️ 技术栈与依赖</h2>
+
+            <h3 style="margin: 20px 0 15px; font-size: 1.1rem; color: var(--text-primary);">核心依赖</h3>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>包名</th>
+                            <th>用途</th>
+                            <th>版本</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>vue</code></td>
+                            <td>核心框架 (peerDependencies)</td>
+                            <td><span class="tag tag-primary">^3.5.13</span></td>
+                        </tr>
+                        <tr>
+                            <td><code>@fortawesome/...</code></td>
+                            <td>图标库</td>
+                            <td><span class="tag tag-primary">^6.7.2</span></td>
+                        </tr>
+                        <tr>
+                            <td><code>@popperjs/core</code></td>
+                            <td>定位计算 (Tooltip/Dropdown)</td>
+                            <td><span class="tag tag-primary">^2.11.8</span></td>
+                        </tr>
+                        <tr>
+                            <td><code>async-validator</code></td>
+                            <td>表单验证</td>
+                            <td><span class="tag tag-primary">^4.2.5</span></td>
+                        </tr>
+                        <tr>
+                            <td><code>lodash-es</code></td>
+                            <td>工具函数</td>
+                            <td><span class="tag tag-primary">^4.17.21</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3 style="margin: 30px 0 15px; font-size: 1.1rem; color: var(--text-primary);">开发依赖</h3>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>工具</th>
+                            <th>用途</th>
+                            <th>版本</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>vite</code></td>
+                            <td>构建工具</td>
+                            <td><span class="tag tag-success">^6.0.11</span></td>
+                        </tr>
+                        <tr>
+                            <td><code>typescript</code></td>
+                            <td>类型系统</td>
+                            <td><span class="tag tag-success">~5.7.3</span></td>
+                        </tr>
+                        <tr>
+                            <td><code>vitest</code></td>
+                            <td>单元测试</td>
+                            <td><span class="tag tag-success">^3.0.7</span></td>
+                        </tr>
+                        <tr>
+                            <td><code>eslint</code></td>
+                            <td>代码检查</td>
+                            <td><span class="tag tag-success">^9.18.0</span></td>
+                        </tr>
+                        <tr>
+                            <td><code>vitepress</code></td>
+                            <td>文档站点</td>
+                            <td><span class="tag tag-success">^1.6.3</span></td>
+                        </tr>
+                        <tr>
+                            <td><code>vite-plugin-dts</code></td>
+                            <td>生成类型定义</td>
+                            <td><span class="tag tag-success">^4.5.3</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 目录结构 -->
+        <div class="card">
+            <h2 class="card-title">📁 目录结构</h2>
+            <pre class="tree">v-element/
+├── <span class="tree-folder">src/</span>                    # 源代码
+│   ├── <span class="tree-folder">components/</span>         # 组件目录
+│   │   ├── <span class="tree-folder">Button/</span>           # 按钮
+│   │   ├── <span class="tree-folder">Collapse/</span>        # 折叠面板
+│   │   ├── <span class="tree-folder">Dropdown/</span>        # 下拉菜单
+│   │   ├── <span class="tree-folder">Form/</span>           # 表单组件
+│   │   ├── <span class="tree-folder">Icon/</span>           # 图标
+│   │   ├── <span class="tree-folder">Input/</span>          # 输入框
+│   │   ├── <span class="tree-folder">Message/</span>         # 消息提示
+│   │   ├── <span class="tree-folder">Select/</span>         # 选择器
+│   │   ├── <span class="tree-folder">Switch/</span>         # 开关
+│   │   ├── <span class="tree-folder">Tooltip/</span>        # 文字提示
+│   │   └── <span class="tree-folder">Common/</span>         # 公共工具
+│   ├── <span class="tree-folder">styles/</span>             # 样式文件
+│   ├── <span class="tree-file">App.vue</span>              # 演示入口
+│   └── <span class="tree-file">index.ts</span>             # 库入口
+├── <span class="tree-folder">docs/</span>                    # VitePress 文档
+├── <span class="tree-folder">dist/</span>                    # 构建输出
+├── <span class="tree-file">vite.config.ts</span>        # Vite 开发配置
+├── <span class="tree-file">vite.es.config.ts</span>     # ES 模块构建
+├── <span class="tree-file">vite.umd.config.ts</span>   # UMD 构建
+└── <span class="tree-file">package.json</span>          # 项目配置</pre>
+        </div>
+
+        <!-- 组件列表 -->
+        <div class="card">
+            <h2 class="card-title">🧩 组件列表 (12个)</h2>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>组件</th>
+                            <th>类型</th>
+                            <th>说明</th>
+                            <th>依赖</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>Button</code></td>
+                            <td><span class="tag tag-info">基础</span></td>
+                            <td>按钮组件，支持多种类型和尺寸</td>
+                            <td>Icon</td>
+                        </tr>
+                        <tr>
+                            <td><code>Input</code></td>
+                            <td><span class="tag tag-info">基础</span></td>
+                            <td>输入框，支持前缀/后缀图标</td>
+                            <td>Icon</td>
+                        </tr>
+                        <tr>
+                            <td><code>Switch</code></td>
+                            <td><span class="tag tag-info">基础</span></td>
+                            <td>开关组件</td>
+                            <td>-</td>
+                        </tr>
+                        <tr>
+                            <td><code>Select</code></td>
+                            <td><span class="tag tag-warning">表单</span></td>
+                            <td>选择器，支持搜索和多选</td>
+                            <td>Icon, PopperJS</td>
+                        </tr>
+                        <tr>
+                            <td><code>Form</code></td>
+                            <td><span class="tag tag-warning">表单</span></td>
+                            <td>表单容器，支持验证</td>
+                            <td>async-validator</td>
+                        </tr>
+                        <tr>
+                            <td><code>FormItem</code></td>
+                            <td><span class="tag tag-warning">表单</span></td>
+                            <td>表单项，集成验证规则</td>
+                            <td>async-validator</td>
+                        </tr>
+                        <tr>
+                            <td><code>Dropdown</code></td>
+                            <td><span class="tag tag-danger">弹出</span></td>
+                            <td>下拉菜单</td>
+                            <td>PopperJS</td>
+                        </tr>
+                        <tr>
+                            <td><code>Tooltip</code></td>
+                            <td><span class="tag tag-danger">弹出</span></td>
+                            <td>文字提示</td>
+                            <td>PopperJS</td>
+                        </tr>
+                        <tr>
+                            <td><code>Collapse</code></td>
+                            <td><span class="tag tag-primary">容器</span></td>
+                            <td>折叠面板</td>
+                            <td>-</td>
+                        </tr>
+                        <tr>
+                            <td><code>CollapseItem</code></td>
+                            <td><span class="tag tag-primary">容器</span></td>
+                            <td>折叠面板项</td>
+                            <td>-</td>
+                        </tr>
+                        <tr>
+                            <td><code>Message</code></td>
+                            <td><span class="tag tag-info">反馈</span></td>
+                            <td>消息提示 (函数式调用)</td>
+                            <td>-</td>
+                        </tr>
+                        <tr>
+                            <td><code>Icon</code></td>
+                            <td><span class="tag tag-info">基础</span></td>
+                            <td>图标组件 (FontAwesome)</td>
+                            <td>FontAwesome</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 导出方式 -->
+        <div class="card">
+            <h2 class="card-title">📤 导出方式与使用</h2>
+            <p style="margin-bottom: 15px;">
+                项目采用 <span class="code-inline">Vue 插件模式</span>，支持按需导入和全量导入两种方式：
+            </p>
+
+            <h3 style="margin: 20px 0 10px; font-size: 1rem;">1. 全量导入 (main.ts)</h3>
+            <pre><code class="language-typescript">import VElement from '@ton618_0515/v-element'
+import '@ton618_0515/v-element/dist/index.css'
+
+createApp(App).use(VElement).mount('#app')</code></pre>
+
+            <h3 style="margin: 20px 0 10px; font-size: 1rem;">2. 按需导入</h3>
+            <pre><code class="language-typescript">import { Button, Input, Select } from '@ton618_0515/v-element'
+
+// 或单独导入
+import Button from '@ton618_0515/v-element/es/Button'
+import '@ton618_0515/v-element/es/Button/style.css'</code></pre>
+
+            <h3 style="margin: 20px 0 10px; font-size: 1rem;">3. 消息组件特殊导出 (函数式)</h3>
+            <pre><code class="language-typescript">import { createMessage, closeAllMessage } from '@ton618_0515/v-element'
+
+// 调用方式
+const msg = createMessage({
+    message: '操作成功',
+    type: 'success',
+    duration: 3000
+})
+
+// 关闭所有
+closeAllMessage()</code></pre>
+
+            <h3 style="margin: 20px 0 10px; font-size: 1rem;">4. 入口文件源码 (src/index.ts)</h3>
+            <pre><code class="language-typescript">import type { App } from "vue";
+
+const components = [
+    Button, Collapse, CollapseItem, Dropdown,
+    Form, FormItem, Icon, Input, Message,
+    Select, Switch, Tooltip
+]
+
+// 注册所有组件
+const install = (app: App) => {
+    components.forEach(component => {
+        app.component(component.name as string, component)
+    })
+}
+
+// 命名导出 + 默认导出
+export { install, Button, Collapse, ... , createMessage, closeAllMessage }
+export default { install }</code></pre>
+        </div>
+
+        <!-- 构建配置 -->
+        <div class="card">
+            <h2 class="card-title">⚙️ 构建配置</h2>
+            <p style="margin-bottom: 20px;">
+                项目使用 <span class="code-inline">Vite</span> 进行多格式构建，输出 ESM、UMD 和类型定义：
+            </p>
+
+            <div class="grid">
+                <div class="grid-item">
+                    <div class="grid-title">ES Module</div>
+                    <div class="grid-desc">dist/es/v-element.js</div>
+                    <div style="margin-top: 10px;"><span class="tag tag-primary">现代浏览器</span></div>
+                </div>
+                <div class="grid-item">
+                    <div class="grid-title">UMD</div>
+                    <div class="grid-desc">dist/umd/v-element.umd.cjs</div>
+                    <div style="margin-top: 10px;"><span class="tag tag-warning">兼容旧浏览器</span></div>
+                </div>
+                <div class="grid-item">
+                    <div class="grid-title">Type Definitions</div>
+                    <div class="grid-desc">dist/types/index.d.ts</div>
+                    <div style="margin-top: 10px;"><span class="tag tag-success">TS 支持</span></div>
+                </div>
+                <div class="grid-item">
+                    <div class="grid-title">CSS</div>
+                    <div class="grid-desc">dist/index.css</div>
+                    <div style="margin-top: 10px;"><span class="tag tag-info">全量样式</span></div>
+                </div>
+            </div>
+
+            <h3 style="margin: 25px 0 15px; font-size: 1rem;">NPM Scripts</h3>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>命令</th>
+                            <th>说明</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>npm run dev</code></td>
+                            <td>启动 Vite 开发服务器</td>
+                        </tr>
+                        <tr>
+                            <td><code>npm run build</code></td>
+                            <td>构建 ES + UMD + 移动 CSS</td>
+                        </tr>
+                        <tr>
+                            <td><code>npm run test:unit</code></td>
+                            <td>运行 Vitest 单元测试</td>
+                        </tr>
+                        <tr>
+                            <td><code>npm run lint</code></td>
+                            <td>ESLint 代码检查</td>
+                        </tr>
+                        <tr>
+                            <td><code>npm run type-check</code></td>
+                            <td>TypeScript 类型检查</td>
+                        </tr>
+                        <tr>
+                            <td><code>npm run docs:dev</code></td>
+                            <td>启动 VitePress 文档</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 面试要点 -->
+        <div class="card">
+            <h2 class="card-title">🎯 面试要点总结</h2>
+
+            <div class="interview-point">
+                <div class="point-number">1</div>
+                <div class="point-content">
+                    <h4>组件库架构模式</h4>
+                    <p>采用 <code>Vue 插件模式</code>，通过 <code>install</code> 函数全局注册所有组件，支持 <code>app.use()</code> 方式安装。</p>
+                </div>
+            </div>
+
+            <div class="interview-point">
+                <div class="point-number">2</div>
+                <div class="point-content">
+                    <h4>构建工具选择</h4>
+                    <p>使用 <code>Vite</code> 作为构建工具，相比 Webpack 具有更快的启动和热更新速度。通过 <code>vite-plugin-dts</code> 生成 TypeScript 类型定义文件。</p>
+                </div>
+            </div>
+
+            <div class="interview-point">
+                <div class="point-number">3</div>
+                <div class="point-content">
+                    <h4>多格式输出</h4>
+                    <p>支持 ESM (现代浏览器) 和 UMD (兼容旧浏览器) 两种格式，通过 <code>package.json</code> 的 <code>exports</code> 字段实现条件导出。</p>
+                </div>
+            </div>
+
+            <div class="interview-point">
+                <div class="point-number">4</div>
+                <div class="point-content">
+                    <h4>组件设计模式</h4>
+                    <p>组件采用 <code>Props</code> 传递配置，<code>Events</code> 向上传递状态，<code>Slots</code> 实现扩展性。表单组件使用 <code>async-validator</code> 进行验证。</p>
+                </div>
+            </div>
+
+            <div class="interview-point">
+                <div class="point-number">5</div>
+                <div class="point-content">
+                    <h4>样式解决方案</h4>
+                    <p>使用 PostCSS 处理 CSS，支持嵌套、变量等特性。通过 <code>CSS Variables</code> 实现主题定制能力。</p>
+                </div>
+            </div>
+
+            <div class="interview-point">
+                <div class="point-number">6</div>
+                <div class="point-content">
+                    <h4>函数式组件</h4>
+                    <p><code>Message</code> 组件采用函数式调用方式，通过 <code>createApp()</code> 动态创建实例，实现非侵入式消息提示。</p>
+                </div>
+            </div>
+
+            <div class="interview-point">
+                <div class="point-number">7</div>
+                <div class="point-content">
+                    <h4>第三方库集成</h4>
+                    <p>图标使用 <code>FontAwesome</code>，定位使用 <code>PopperJS</code>，验证使用 <code>async-validator</code>，这些都是业界成熟的解决方案。</p>
+                </div>
+            </div>
+
+            <div class="interview-point">
+                <div class="point-number">8</div>
+                <div class="point-content">
+                    <h4>工程化实践</h4>
+                    <p>集成 <code>Vitest</code> 单元测试、<code>ESLint</code> 代码检查、<code>VitePress</code> 文档站点、<code>TypeScript</code> 类型支持。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 脚注 -->
+        <footer class="footer">
+            <p>📝 面试重点：架构思路 > 细节实现 | 关注为什么这样做，而非做了什么</p>
+            <p style="margin-top: 10px; color: var(--text-secondary);">Generated for interview preparation</p>
+        </footer>
+    </div>
+
+    <script>
+        // 简单的代码高亮实现
+        (function() {
+            var codeBlocks = document.querySelectorAll('pre code');
+            codeBlocks.forEach(function(block) {
+                var html = block.innerHTML;
+                // 转义HTML
+                html = html.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                // 简单的高亮处理
+                html = html
+                    .replace(/(\/\/.*$)/gm, '<span class="token comment">$1</span>')
+                    .replace(/('.*?')/g, '<span class="token string">$1</span>')
+                    .replace(/(".*?")/g, '<span class="token string">$1</span>')
+                    .replace(/(\b\d+\b)/g, '<span class="token number">$1</span>')
+                    .replace(/\b(const|let|var|import|export|from|function|return|if|else|true|false|null)\b/g, '<span class="token keyword">$1</span>')
+                    .replace(/(\w+)(?=\()/g, '<span class="token function">$1</span>')
+                    .replace(/(`.*?`)/g, '<span class="token string">$1</span>');
+                block.innerHTML = html;
+            });
+        })();
+    </script>
+</body>
+</html>

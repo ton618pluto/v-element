@@ -13,7 +13,8 @@
                 </slot>
             </div>
             <div class="vk-message__close" v-if="showClose">
-                <Icon icon="xmark" @click.stop="$event => visible = false"></Icon>
+                <!-- <Icon icon="xmark" @click.stop="$event => visible = false"></Icon> -->
+                <Icon icon="xmark" @click.stop="() => visible = false"></Icon>
             </div>
         </div>
     </Transition>

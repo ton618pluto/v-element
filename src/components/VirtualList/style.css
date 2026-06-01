@@ -1,0 +1,36 @@
+.vk-virtual-list {
+  position: relative;
+  width: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.vk-virtual-list__inner {
+  position: relative;
+  width: 100%;
+  min-width: 100%;
+}
+
+.vk-virtual-list__item {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.vk-virtual-list__loading {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.vk-virtual-list__empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  color: var(--vk-text-color-placeholder, #909399);
+  padding: 16px;
+  box-sizing: border-box;
+}

@@ -101,7 +101,7 @@ defineOptions({
     name:'VkInput',
     inheritAttrs:false
 })
-const attrs=useAttrs()
+const attrs = useAttrs() as Record<string, unknown>
 const inputRef=ref<HTMLInputElement|null>(null)
 
 const props=withDefaults(defineProps<InputProps>(),{

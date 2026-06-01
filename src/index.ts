@@ -11,7 +11,9 @@ import Input from "./components/Input";
 import Message, { createMessage, closeAll as closeAllMessage } from "./components/Message";
 import Select from "./components/Select";
 import Switch from "./components/Switch";
+import Table from "./components/Table";
 import Tooltip from "./components/Tooltip";
+import VirtualList from "./components/VirtualList";
 
 // 导入样式
 import './styles/index.css'
@@ -29,7 +31,9 @@ const components = [
     Message,
     Select,
     Switch,
-    Tooltip
+    Table,
+    Tooltip,
+    VirtualList
 ]
 
 // 注册所有组件
@@ -53,7 +57,9 @@ export {
     Input,
     Select,
     Switch,
+    Table,
     Tooltip,
+    VirtualList,
     createMessage,
     closeAllMessage
 }

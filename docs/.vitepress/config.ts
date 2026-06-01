@@ -45,6 +45,7 @@ export default defineConfig({
           {text:'Switch',link:'/components/Switch'},
           {text:'Select',link:'/components/Select'},
           {text:'Form',link:'/components/Form'},
+          {text:'VirtualList',link:'/components/virtual-list'},
         ]
       },
     ],

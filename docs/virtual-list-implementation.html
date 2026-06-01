@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VirtualList 实现原理拆解</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700;900&family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap');
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#f4f9f6;--bg-card:#ffffff;--bg-card-hover:#f0f7f3;--bg-surface:#eef5f1;
+  --border:#d4e5db;--border-hi:#a8cfb8;--tx:#1a2e24;--tx2:#4a6b58;--tx3:#8aaa98;
+  --green:#2d9d6a;--green-dim:rgba(45,157,106,.08);--teal:#2a8a7a;--teal-dim:rgba(42,138,122,.07);
+  --amber:#c47030;--amber-dim:rgba(196,112,48,.07);--red:#c05050;--red-dim:rgba(192,80,80,.07);
+  --blue:#3a80b8;--blue-dim:rgba(58,128,184,.07);--purple:#7c6bbf;--purple-dim:rgba(124,107,191,.07);
+  --r:14px;--rs:10px;--f-display:'Noto Serif SC',serif;--f-body:'Noto Sans SC',sans-serif;--f-mono:'JetBrains Mono',monospace;
+  --shadow:0 1px 4px rgba(30,80,55,.06);--shadow-lg:0 4px 24px rgba(30,80,55,.08);
+}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--f-body);background:var(--bg);color:var(--tx);line-height:1.8;font-size:15px;overflow-x:hidden;
+  background-image:
+    radial-gradient(circle at 15% 8%,rgba(45,157,106,.05) 0%,transparent 45%),
+    radial-gradient(circle at 85% 75%,rgba(42,138,122,.04) 0%,transparent 45%);
+  background-attachment:fixed;
+}
+.sidebar{position:fixed;top:0;left:0;width:270px;height:100vh;background:#fff;border-right:1px solid var(--border);z-index:100;display:flex;flex-direction:column;box-shadow:2px 0 12px rgba(30,80,55,.04);transition:transform .35s cubic-bezier(.4,0,.2,1)}
+.sidebar-hd{padding:24px 22px 18px;border-bottom:1px solid var(--border)}
+.sidebar-hd::before{content:'⚙';font-size:20px;display:block;margin-bottom:6px;opacity:.2}
+.sidebar-hd h1{font-family:var(--f-display);font-size:19px;font-weight:900;color:var(--green);line-height:1.3}
+.sidebar-hd .sub{font-size:11px;color:var(--tx3);margin-top:3px;letter-spacing:2px;text-transform:uppercase}
+.sidebar-nav{flex:1;overflow-y:auto;padding:14px 10px}
+.sidebar-nav::-webkit-scrollbar{width:3px}
+.sidebar-nav::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+.ng{margin-bottom:18px}
+.ng-label{font-size:10px;font-weight:700;color:var(--tx3);letter-spacing:2px;text-transform:uppercase;padding:0 12px;margin-bottom:5px}
+.nl{display:flex;align-items:center;gap:9px;padding:8px 12px;border-radius:var(--rs);color:var(--tx2);text-decoration:none;font-size:13px;transition:all .2s;cursor:pointer}
+.ni{width:18px;text-align:center;font-size:12px;flex-shrink:0;opacity:.8}
+.nd{width:5px;height:5px;border-radius:50%;background:var(--tx3);flex-shrink:0;transition:background .2s}
+.nl:hover{background:var(--bg-card-hover);color:var(--tx)}
+.nl.active{background:var(--green-dim);color:var(--green);font-weight:500}
+.nl.active .nd{background:var(--green)}
+.main{margin-left:270px;min-height:100vh}
+.content{max-width:900px;margin:0 auto;padding:44px 38px 120px}
+.hero{text-align:center;padding:56px 0 48px;position:relative}
+.hero::before{content:'';position:absolute;top:-40px;left:50%;transform:translateX(-50%);width:480px;height:480px;background:radial-gradient(circle,rgba(45,157,106,.06) 0%,transparent 60%);pointer-events:none}
+.hero::after{content:'';position:absolute;top:20px;right:24px;width:72px;height:72px;border-radius:50%;background:radial-gradient(circle,rgba(45,157,106,.10) 0%,rgba(45,157,106,0) 70%);pointer-events:none}
+.hero-badge{display:inline-flex;align-items:center;gap:6px;background:var(--green-dim);border:1px solid rgba(45,157,106,.18);color:var(--green);font-size:12px;font-weight:500;padding:5px 14px;border-radius:20px;margin-bottom:18px;letter-spacing:1px}
+.hero h2{font-family:var(--f-display);font-size:40px;font-weight:900;line-height:1.2;margin-bottom:14px;background:linear-gradient(135deg,var(--tx) 0%,var(--green) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero p{color:var(--tx2);font-size:15.5px;max-width:700px;margin:0 auto;line-height:1.9}
+.hero-tags{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.tag{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:12px;background:var(--bg-card);border:1px solid var(--border);color:var(--tx2)}
+.sec{margin-bottom:60px;scroll-margin-top:30px;animation:fadeUp .5s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.sec-label{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:700;color:var(--tx3);letter-spacing:3px;text-transform:uppercase;margin-bottom:10px}
+.sec-label .ln{width:22px;height:1px;background:var(--border-hi)}
+.sec h3{font-family:var(--f-display);font-size:26px;font-weight:700;margin-bottom:18px;color:var(--tx);line-height:1.4}
+.sec p,.sec li{color:var(--tx2);line-height:1.9;font-size:15px}
+.sec p{margin-bottom:14px}
+.sec ul,.sec ol{padding-left:20px;margin-bottom:14px}
+.sec li{margin-bottom:6px}
+.card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);padding:26px;margin-bottom:18px;box-shadow:var(--shadow);transition:all .3s}
+.card:hover{border-color:var(--border-hi);box-shadow:var(--shadow-lg)}
+.card-tt{font-family:var(--f-display);font-size:16px;font-weight:700;color:var(--tx);margin-bottom:10px}
+.card-hd{display:flex;align-items:center;gap:11px;margin-bottom:14px}
+.card-icon{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.card-icon.g{background:var(--green-dim);color:var(--green)}
+.card-icon.t{background:var(--teal-dim);color:var(--teal)}
+.card-icon.a{background:var(--amber-dim);color:var(--amber)}
+.card-icon.r{background:var(--red-dim);color:var(--red)}
+.card-icon.b{background:var(--blue-dim);color:var(--blue)}
+.card-icon.p{background:var(--purple-dim);color:var(--purple)}
+.grid2,.grid3{display:grid;gap:14px;margin:22px 0}
+.grid2{grid-template-columns:1fr 1fr}
+.grid3{grid-template-columns:repeat(3,1fr)}
+.gi{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);padding:20px;box-shadow:var(--shadow);transition:all .25s}
+.gi:hover{border-color:var(--border-hi);transform:translateY(-2px);box-shadow:var(--shadow-lg)}
+.gi .lb{font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;margin-bottom:5px}
+.gi-icon{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;margin-bottom:10px;background:var(--green-dim);color:var(--green);font-size:14px}
+.gi h4{font-family:var(--f-display);font-size:15px;font-weight:700;color:var(--tx);margin-bottom:6px}
+.gi p{font-size:13px;color:var(--tx2);line-height:1.7}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}
+.stat{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);padding:18px;box-shadow:var(--shadow)}
+.stat-k{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--tx3);margin-bottom:6px}
+.stat-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.stat-icon{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:var(--green-dim);color:var(--green);font-size:13px;flex-shrink:0}
+.stat-v{font-family:var(--f-display);font-size:26px;font-weight:700;color:var(--tx);line-height:1.1}
+.stat-d{font-size:12.5px;color:var(--tx2);margin-top:8px;line-height:1.7}
+.code-block{background:#1e2a24;border:1px solid #2a3d32;border-radius:var(--r);overflow:hidden;margin:18px 0;box-shadow:0 2px 12px rgba(0,0,0,.1)}
+.code-hd{display:flex;align-items:center;justify-content:space-between;padding:9px 15px;background:rgba(255,255,255,.03);border-bottom:1px solid #2a3d32}
+.code-hd .dots{display:flex;gap:5px}
+.code-hd .dot{width:9px;height:9px;border-radius:50%}
+.code-hd .dot:nth-child(1){background:#e06050}
+.code-hd .dot:nth-child(2){background:#e0a050}
+.code-hd .dot:nth-child(3){background:#50c878}
+.code-hd .fn{font-family:var(--f-mono);font-size:11px;color:#6a8a78}
+.code-body{padding:18px;overflow-x:auto;font-family:var(--f-mono);font-size:12.5px;line-height:1.8;color:#c0d8cc;white-space:pre}
+.co{border-radius:var(--r);padding:18px 22px;margin:18px 0;display:flex;gap:12px;align-items:flex-start}
+.co.tip{background:rgba(45,157,106,.05);border:1px solid rgba(45,157,106,.16)}
+.co.warn{background:rgba(196,112,48,.05);border:1px solid rgba(196,112,48,.16)}
+.co.info{background:rgba(58,128,184,.05);border:1px solid rgba(58,128,184,.16)}
+.co-icon{font-size:17px;flex-shrink:0;margin-top:2px}
+.co-body{font-size:13.5px;line-height:1.75;color:var(--tx2)}
+.cmp-table{width:100%;border-collapse:separate;border-spacing:0;margin:20px 0;font-size:13px;border:1px solid var(--border);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow)}
+.cmp-table th{background:var(--bg-surface);color:var(--tx);font-weight:600;padding:11px 14px;text-align:left;border-bottom:1px solid var(--border);font-size:12px}
+.cmp-table td{padding:10px 14px;border-bottom:1px solid var(--border);color:var(--tx2);vertical-align:middle}
+.cmp-table tr:last-child td{border-bottom:none}
+.cmp-table tr:hover td{background:var(--bg-card-hover)}
+.pros-cons{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0}
+.pc{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);padding:20px;box-shadow:var(--shadow)}
+.pc h4{font-size:14px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:7px}
+.pc.pro h4{color:var(--green)}
+.pc.con h4{color:var(--red)}
+.pc ul{list-style:none;padding:0;margin:0}
+.pc li{font-size:13px;color:var(--tx2);padding:5px 0;line-height:1.65}
+.flow{display:flex;flex-direction:column;margin:22px 0}
+.flow-item{display:flex;gap:14px}
+.flow-line{display:flex;flex-direction:column;align-items:center;flex-shrink:0}
+.flow-dot{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--f-mono);font-size:12px;font-weight:700;background:var(--green-dim);color:var(--green)}
+.flow-conn{width:2px;flex:1;min-height:14px;background:var(--border)}
+.flow-body{padding-bottom:20px;flex:1}
+.flow-body h4{font-size:14.5px;font-weight:600;color:var(--tx);margin-bottom:4px}
+.flow-body p{font-size:13px;color:var(--tx2);line-height:1.7}
+.mini{font-size:13px;color:var(--tx3)}
+.qa{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);margin-bottom:14px;overflow:hidden;box-shadow:var(--shadow)}
+.qa-q{padding:16px 22px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.qa-left{display:flex;align-items:center;gap:10px}
+.qa-badge{width:24px;height:24px;border-radius:7px;display:flex;align-items:center;justify-content:center;background:var(--green-dim);color:var(--green);font-size:12px;flex-shrink:0}
+.qa-a{padding:0 22px;max-height:0;overflow:hidden;transition:all .35s cubic-bezier(.4,0,.2,1)}
+.qa.open .qa-a{padding:0 22px 18px;max-height:3200px}
+.answer-block{border-radius:12px;padding:16px 18px;margin:14px 0;border:1px solid var(--border)}
+.answer-block h5{font-size:14px;font-weight:700;margin-bottom:8px}
+.answer-block.fixed{background:rgba(45,157,106,.05);border-color:rgba(45,157,106,.18)}
+.answer-block.fixed h5{color:var(--green)}
+.answer-block.dynamic{background:rgba(42,138,122,.05);border-color:rgba(42,138,122,.18)}
+.answer-block.dynamic h5{color:var(--teal)}
+.answer-block.anchor{background:rgba(196,112,48,.05);border-color:rgba(196,112,48,.18)}
+.answer-block.anchor h5{color:var(--amber)}
+.answer-block.async{background:rgba(58,128,184,.05);border-color:rgba(58,128,184,.18)}
+.answer-block.async h5{color:var(--blue)}
+.mob-tog{display:none;position:fixed;top:12px;left:12px;z-index:200;width:38px;height:38px;border-radius:9px;background:#fff;border:1px solid var(--border);color:var(--tx);font-size:17px;cursor:pointer;align-items:center;justify-content:center;box-shadow:var(--shadow)}
+@media(max-width:900px){.sidebar{transform:translateX(-100%)}.sidebar.open{transform:translateX(0)}.main{margin-left:0}.content{padding:30px 18px 100px}.hero h2{font-size:28px}.grid2,.grid3,.pros-cons,.stats{grid-template-columns:1fr}.mob-tog{display:flex}}
+</style>
+</head>
+<body>
+<button class="mob-tog" onclick="document.querySelector('.sidebar').classList.toggle('open')">&#9776;</button>
+<aside class="sidebar">
+  <div class="sidebar-hd">
+    <h1>VirtualList 实现原理</h1>
+    <div class="sub">Vue Component Deep Dive</div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="ng">
+      <div class="ng-label">Foundation</div>
+      <a class="nl active" href="#overview" onclick="nav(this)"><span class="ni">●</span><span class="nd"></span>整体思路</a>
+      <a class="nl" href="#baseline" onclick="nav(this)"><span class="ni">◌</span><span class="nd"></span>从全量渲染到虚拟化</a>
+      <a class="nl" href="#props" onclick="nav(this)"><span class="ni">□</span><span class="nd"></span>Props 详解</a>
+      <a class="nl" href="#fixed" onclick="nav(this)"><span class="ni">≡</span><span class="nd"></span>定高模式</a>
+    </div>
+    <div class="ng">
+      <div class="ng-label">Mechanism</div>
+      <a class="nl" href="#dynamic" onclick="nav(this)"><span class="ni">≈</span><span class="nd"></span>不定高模式</a>
+      <a class="nl" href="#pagination" onclick="nav(this)"><span class="ni">↕</span><span class="nd"></span>异步分页协作</a>
+      <a class="nl" href="#parent-flow" onclick="nav(this)"><span class="ni">⌘</span><span class="nd"></span>父组件怎么接</a>
+      <a class="nl" href="#api-contract" onclick="nav(this)"><span class="ni">✳</span><span class="nd"></span>Emits Slots Expose</a>
+      <a class="nl" href="#structures" onclick="nav(this)"><span class="ni">⊞</span><span class="nd"></span>核心数据结构</a>
+    </div>
+    <div class="ng">
+      <div class="ng-label">Practice</div>
+      <a class="nl" href="#source-walk" onclick="nav(this)"><span class="ni">⇢</span><span class="nd"></span>源码执行链路</a>
+      <a class="nl" href="#demo" onclick="nav(this)"><span class="ni">✓</span><span class="nd"></span>App.vue 示例</a>
+      <a class="nl" href="#pitfalls" onclick="nav(this)"><span class="ni">!</span><span class="nd"></span>边界与坑点</a>
+      <a class="nl" href="#interview" onclick="nav(this)"><span class="ni">★</span><span class="nd"></span>面试表达</a>
+    </div>
+  </nav>
+</aside>
+
+<main class="main">
+<div class="content">
+  <div class="hero">
+    <div class="hero-badge">Rendering and Performance Optimization</div>
+    <h2>这个 VirtualList 到底是怎么实现的</h2>
+    <p>这份页面不是泛泛解释虚拟列表，而是直接拆你当前仓库里 <code>src/components/VirtualList/VirtualList.vue</code> 的真实实现。重点看它怎样把大列表压缩成少量 DOM、怎样处理不定高测量、怎样做 prepend 保位，以及怎样和异步分页配合。</p>
+    <div class="hero-tags">
+      <span class="tag">Vue 3</span>
+      <span class="tag">虚拟滚动</span>
+      <span class="tag">动态高度</span>
+      <span class="tag">异步分页</span>
+    </div>
+  </div>
+
+  <section class="sec" id="overview">
+    <div class="sec-label"><span class="ln"></span>OVERVIEW</div>
+    <h3>先看结论：它本质上是一个“滚动视口 + 总高度占位 + 局部渲染”的系统</h3>
+    <p>当前实现没有走“上 spacer + 中间 items + 下 spacer”的方案，而是用了一个更直接的结构：外层容器负责滚动，内部有一个高度等于 <code>totalSize</code> 的大容器撑开滚动条，真正渲染的每个 item 用绝对定位配合 <code>transform: translateY(...)</code> 放到正确位置。这样 DOM 数量只和可视区相关，而不是和数据总量相关。</p>
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-top"><div class="stat-k">Sizing</div><div class="stat-icon">↕</div></div>
+        <div class="stat-v">2</div>
+        <div class="stat-d">同一个组件支持 <code>fixed</code> 和 <code>dynamic</code> 两种高度策略。</div>
+      </div>
+      <div class="stat">
+        <div class="stat-top"><div class="stat-k">Range</div><div class="stat-icon">⊂</div></div>
+        <div class="stat-v">overscan</div>
+        <div class="stat-d">只渲染可视区前后少量缓冲项，降低白屏和滚动撕裂感。</div>
+      </div>
+      <div class="stat">
+        <div class="stat-top"><div class="stat-k">Anchor</div><div class="stat-icon">⚓</div></div>
+        <div class="stat-v">保位</div>
+        <div class="stat-d">动态测量修正和 prepend 历史消息都依赖同一套 anchor 快照思路。</div>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="gi">
+        <div class="lb" style="color:var(--green)">WHAT</div>
+        <div class="gi-icon">⌂</div>
+        <h4>组件对外负责什么</h4>
+        <p>输入 <code>items</code>、<code>itemKey</code>、<code>sizing</code>、<code>overscan</code> 等参数，输出 slot 渲染、滚动事件、range 事件，以及滚动到指定项的方法。</p>
+      </div>
+      <div class="gi">
+        <div class="lb" style="color:var(--teal)">WHY</div>
+        <div class="gi-icon" style="background:var(--teal-dim);color:var(--teal)">⚡</div>
+        <h4>为什么性能会好</h4>
+        <p>列表总量可以很大，但真实挂在页面上的节点只会是“可视区项目数 + 前后缓冲”。布局和重排压力因此被压到一个稳定上限。</p>
+      </div>
+    </div>
+    <div class="co info">
+      <div class="co-icon">ℹ</div>
+      <div class="co-body">这版实现不是 headless composable，而是一个可直接渲染的组件；不过内部已经有明显的“虚拟化核心 + 尺寸策略”的分层味道。</div>
+    </div>
+    <div class="card">
+      <div class="card-hd"><div class="card-icon b">1→8</div><div class="card-tt">建议阅读顺序</div></div>
+      <ol>
+        <li>先看整体结构，知道虚拟列表到底在省什么。</li>
+        <li>再看 Props，知道组件输入了什么，以及这些输入分别控制哪段逻辑。</li>
+        <li>然后看定高模式，理解最基础、最稳定的一条实现链路。</li>
+        <li>接着看不定高模式，理解 estimate、measure、cache、binary search、anchor correction。</li>
+        <li>再看异步分页协作，知道组件和父组件如何分工。</li>
+        <li>然后看父组件商品列表示例，理解 <code>load-more-after</code> 和 <code>load-more-before</code> 触发后外层到底怎么写。</li>
+        <li>最后再看内部状态、示例和坑点，把代码和使用场景连起来。</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="baseline">
+    <div class="sec-label"><span class="ln"></span>BASELINE</div>
+    <h3>从全量渲染到虚拟化，关键只多了三步</h3>
+    <p><strong>你的理解是对的：</strong> 父组件通常会把当前已经拿到的完整数据列表通过 <code>items</code> 传给 VirtualList，但组件不会把这整份列表都渲染成 DOM。它只会根据当前滚动位置，渲染“可视区域 + 前后缓冲区 overscan”这一小段数据，其余数据只是留在内存里的数组项，参与范围计算和总高度计算，不参与真实 DOM 渲染。</p>
+    <div class="flow">
+      <div class="flow-item">
+        <div class="flow-line"><div class="flow-dot">1</div><div class="flow-conn"></div></div>
+        <div class="flow-body"><h4>记录滚动位置</h4><p>监听容器 <code>scrollTop</code>，这是虚拟计算的唯一实时输入。后续所有的 start/end 计算都从这里开始。</p></div>
+      </div>
+      <div class="flow-item">
+        <div class="flow-line"><div class="flow-dot">2</div><div class="flow-conn"></div></div>
+        <div class="flow-body"><h4>把 scrollTop 映射成索引范围</h4><p>定高直接用除法，不定高用前缀偏移数组配合二分查找。拿到 <code>startIndex</code> / <code>endIndex</code> 之后，再扩出前后 <code>overscan</code>。</p></div>
+      </div>
+      <div class="flow-item">
+        <div class="flow-line"><div class="flow-dot">3</div></div>
+        <div class="flow-body"><h4>只渲染那一小段，并移动到正确位置</h4><p>内部容器仍然有总高度，用户看到的滚动条长度是正确的；每个真实渲染节点通过 <code>translateY(offset)</code> 定位到它在整张长列表中的位置。</p></div>
+      </div>
+    </div>
+    <div class="code-block">
+      <div class="code-hd">
+        <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <span class="fn">VirtualList.vue / 渲染骨架</span>
+      </div>
+      <pre class="code-body"><code>&lt;div class="v-virtual-list__viewport" @scroll="handleScroll"&gt;
+  &lt;div class="v-virtual-list__spacer" :style="{ height: `${totalSize}px` }"&gt;
+    &lt;div
+      v-for="virtualItem in virtualItems"
+      :key="virtualItem.key"
+      class="v-virtual-list__item"
+      :style="{ transform: `translateY(${virtualItem.offset}px)` }"
+    &gt;
+      &lt;slot :item="virtualItem.item" :index="virtualItem.index" :measureRef="virtualItem.measureRef" /&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</code></pre>
+    </div>
+  </section>
+
+  <section class="sec" id="props">
+    <div class="sec-label"><span class="ln"></span>PROPS</div>
+    <h3>Props 逐项说明：每个属性到底在控制什么</h3>
+    <p>下面这一节完全对照当前仓库里的 <code>src/components/VirtualList/types.ts</code> 和 <code>VirtualList.vue</code>。也就是说，这里写的是这版组件<strong>真的有、真的在用</strong>的 props，而不是泛化设想。</p>
+    <div class="card">
+      <div class="card-hd"><div class="card-icon g">API</div><div class="card-tt">先按职责分组记忆</div></div>
+      <ol>
+        <li><strong>基础输入：</strong><code>items</code>、<code>height</code>、<code>itemKey</code>、<code>sizing</code>，它们决定“这是不是一个可以算的虚拟列表”。</li>
+        <li><strong>渲染范围控制：</strong><code>overscan</code>、<code>disabled</code>，它们影响是否虚拟以及前后多渲染多少。</li>
+        <li><strong>异步列表协作：</strong><code>hasMore*</code>、<code>loading*</code>、<code>preload*</code>、<code>loading*Size</code>、<code>preserveScrollOnPrepend</code>，它们影响边界触发和加载中的布局稳定性。</li>
+        <li><strong>单项展示：</strong><code>itemClass</code>、<code>itemStyle</code>，它们只影响单项容器样式，不参与虚拟算法本身。</li>
+      </ol>
+    </div>
+    <table class="cmp-table">
+      <thead>
+        <tr><th>Prop</th><th>类型</th><th>含义</th><th>内部怎么使用</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>items</code></td><td><code>T[]</code></td><td>整个列表的数据源</td><td>生成 key、size、offset、visibleItems，一切都围绕它展开</td></tr>
+        <tr><td><code>height</code></td><td><code>number | string</code></td><td>视口高度</td><td>决定容器可滚动区域和可视项数量换算基准</td></tr>
+        <tr><td><code>itemKey</code></td><td><code>keyof T | (item, index) =&gt; key</code></td><td>每项稳定身份</td><td>用于 <code>sizeMap</code> 缓存、DOM 复用、prepend 保位、<code>scrollToKey</code></td></tr>
+        <tr><td><code>sizing</code></td><td><code>fixed | dynamic</code></td><td>声明当前走哪套高度策略</td><td>直接决定 range 计算方式和是否需要测量</td></tr>
+        <tr><td><code>overscan</code></td><td><code>number</code></td><td>可视区前后额外渲染的项目数</td><td>参与 <code>overscannedStartIndex</code> / <code>overscannedEndIndex</code> 计算</td></tr>
+        <tr><td><code>disabled</code></td><td><code>boolean</code></td><td>禁用虚拟滚动行为</td><td>在滚动逻辑里短路，避免继续做虚拟计算</td></tr>
+        <tr><td><code>preserveScrollOnPrepend</code></td><td><code>boolean</code></td><td>前插历史数据时尽量保住当前视口</td><td>配合 <code>currentAnchorSnapshot</code> 判断是否在 prepend 后恢复锚点</td></tr>
+        <tr><td><code>hasMoreBefore</code></td><td><code>boolean</code></td><td>顶部方向是否还有更多数据</td><td>决定是否允许触发 <code>load-more-before</code></td></tr>
+        <tr><td><code>hasMoreAfter</code></td><td><code>boolean</code></td><td>底部方向是否还有更多数据</td><td>决定是否允许触发 <code>load-more-after</code></td></tr>
+        <tr><td><code>loadingBefore</code></td><td><code>boolean</code></td><td>顶部方向是否正在加载</td><td>控制 loading-before slot 显示，也参与边界触发闸门</td></tr>
+        <tr><td><code>loadingAfter</code></td><td><code>boolean</code></td><td>底部方向是否正在加载</td><td>控制 loading-after slot 显示，也参与边界触发闸门</td></tr>
+        <tr><td><code>preloadBefore</code></td><td><code>number</code></td><td>距离顶部还剩多少项时提前触发</td><td>和 <code>overscannedStartIndex</code> 比较，判断 <code>isNearStart</code></td></tr>
+        <tr><td><code>preloadAfter</code></td><td><code>number</code></td><td>距离底部还剩多少项时提前触发</td><td>和 <code>overscannedEndIndex</code> 比较，判断 <code>isNearEnd</code></td></tr>
+        <tr><td><code>loadingBeforeSize</code></td><td><code>number</code></td><td>顶部 loading 区在布局里占多高</td><td>参与 <code>beforeLoadingSize</code> 和总高度计算</td></tr>
+        <tr><td><code>loadingAfterSize</code></td><td><code>number</code></td><td>底部 loading 区在布局里占多高</td><td>参与 <code>afterLoadingSize</code> 和总高度计算</td></tr>
+        <tr><td><code>itemClass</code></td><td><code>string</code></td><td>每个虚拟项外层容器附加 class</td><td>用于统一样式扩展，不参与算法</td></tr>
+        <tr><td><code>itemStyle</code></td><td><code>CSSProperties | (item, index) =&gt; CSSProperties</code></td><td>每个虚拟项外层容器附加样式</td><td>渲染时合并到每个 virtual item 的 style 上</td></tr>
+      </tbody>
+    </table>
+
+    <div class="card">
+      <div class="card-hd"><div class="card-icon t">基础</div><div class="card-tt">基础四件套：没有它们，VirtualList 根本跑不起来</div></div>
+      <ol>
+        <li><strong><code>items</code></strong>：这不是普通的“传个数组”而已。它决定列表总长度、key 集合、可视区返回值、prepend 判断、分页边界判断。你可以把它看成虚拟列表的“数据宇宙”。</li>
+        <li><strong><code>height</code></strong>：虚拟列表必须知道视口有多高，不然就没法算“当前能看到多少项”。这版实现要求你显式给出高度，避免容器高度不明确时逻辑失真。</li>
+        <li><strong><code>itemKey</code></strong>：这是动态列表里最关键的属性之一。因为高度缓存存在 <code>sizeMap</code> 里，scrollToKey 也依赖它，prepend 保位也依赖它，所以不能偷懒退回 <code>index</code> 思维。</li>
+        <li><strong><code>sizing</code></strong>：它不是单纯的配置对象，而是决定整个内部算法分支的开关。<code>{ mode: 'fixed', itemSize }</code> 走算术分支；<code>{ mode: 'dynamic', estimateSize, observeResize? }</code> 走估算 + 测量 + 修正分支。</li>
+      </ol>
+    </div>
+
+    <div class="code-block">
+      <div class="code-hd">
+        <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <span class="fn">types.ts / sizing 定义</span>
+      </div>
+      <pre class="code-body"><code>export interface VirtualListFixedSizing {
+  mode: 'fixed'
+  itemSize: number
+}
+
+export interface VirtualListDynamicSizing&lt;T = Record&lt;string, any&gt;&gt; {
+  mode: 'dynamic'
+  estimateSize: number | ((item: T, index: number) =&gt; number)
+  observeResize?: boolean
+}</code></pre>
+    </div>
+
+    <div class="grid2">
+      <div class="gi">
+        <div class="lb" style="color:var(--green)">FIXED</div>
+        <div class="gi-icon">≡</div>
+        <h4><code>itemSize</code> 到底是什么意思</h4>
+        <p>它不是建议值，而是真正参与 range 计算和 totalSize 计算的确定值。只要这个值不准，定高模式从第一步就算错。</p>
+      </div>
+      <div class="gi">
+        <div class="lb" style="color:var(--teal)">DYNAMIC</div>
+        <div class="gi-icon" style="background:var(--teal-dim);color:var(--teal)">≈</div>
+        <h4><code>estimateSize</code> 到底是什么意思</h4>
+        <p>它不是最终高度，而是动态世界的初始近似值。越接近真实高度，首次滚动和首次定位就越稳。</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hd"><div class="card-icon a">范围</div><div class="card-tt">范围控制相关：为什么只需要一个 overscan</div></div>
+      <ol>
+        <li><strong><code>overscan</code></strong> 表示在真实可视区前后各多渲染多少项。</li>
+        <li>它解决的是滚动时的“边缘空白感”和“瞬时渲染抖动”。</li>
+        <li>值太小，滚快了容易看到白边；值太大，又会让虚拟列表失去部分性能收益。</li>
+        <li>当前默认值在源码里是 <code>5</code>，属于比较保守的中间值。</li>
+        <li>它同时还会间接影响异步分页，因为分页触发判断基于 overscanned range 而不是纯可视区。</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <div class="card-hd"><div class="card-icon r">分页</div><div class="card-tt">异步分页相关：不要把这些字段混成一个“infinite”</div></div>
+      <ol>
+        <li><strong><code>hasMoreBefore</code> / <code>hasMoreAfter</code></strong>：表示某个方向上还有没有数据可取。它们决定组件是否允许发出对应的 <code>load-more-*</code> 事件。</li>
+        <li><strong><code>loadingBefore</code> / <code>loadingAfter</code></strong>：表示某个方向当前是不是正在请求。它们的作用不只是“显示 loading”，还用于阻止重复触发边界加载。</li>
+        <li><strong><code>preloadBefore</code> / <code>preloadAfter</code></strong>：表示离边界还剩多少项时提前触发。比如 <code>preloadAfter = 4</code>，就不是等滚到最后一项才请求，而是在接近尾部 4 项时就开始预取。</li>
+        <li><strong><code>loadingBeforeSize</code> / <code>loadingAfterSize</code></strong>：这是很多库容易忽略的点。loading 区域如果不参与高度计算，列表会在 loading 出现或消失时突然跳一下；这版实现把它纳入 <code>totalSize</code>。</li>
+        <li><strong><code>preserveScrollOnPrepend</code></strong>：这个属性只在“数组头部插入新数据”时特别有价值。比如历史消息加载到顶部，如果不开它，用户正在看的消息很容易被顶走。</li>
+      </ol>
+    </div>
+
+    <div class="code-block">
+      <div class="code-hd">
+        <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <span class="fn">VirtualList.vue / 分页和 loading 相关默认值</span>
+      </div>
+      <pre class="code-body"><code>const props = withDefaults(defineProps&lt;VirtualListProps&gt;(), {
+  overscan: 5,
+  disabled: false,
+  preserveScrollOnPrepend: false,
+  hasMoreAfter: false,
+  hasMoreBefore: false,
+  loadingAfter: false,
+  loadingBefore: false,
+  preloadAfter: 0,
+  preloadBefore: 0,
+  loadingAfterSize: 56,
+  loadingBeforeSize: 56
+})</code></pre>
+    </div>
+
+    <div class="card">
+      <div class="card-hd"><div class="card-icon b">样式</div><div class="card-tt">展示层相关：itemClass 和 itemStyle 只是修饰，不改变虚拟算法</div></div>
+      <ol>
+        <li><strong><code>itemClass</code></strong>：给每个虚拟项外层统一加 class，适合挂通用样式。</li>
+        <li><strong><code>itemStyle</code></strong>：既可以传对象，也可以传函数。函数形式时，会在渲染每个 virtual item 时按 <code>(item, index)</code> 动态计算样式。</li>
+        <li>它们只影响“渲染出来的那一小段 DOM”外观，不参与 range、offset、measurement。</li>
+        <li>但如果你通过样式让实际高度发生变化，dynamic 模式当然会感知到，fixed 模式则要求你自己保证样式不要破坏固定高度前提。</li>
+      </ol>
+    </div>
+
+    <div class="co warn">
+      <div class="co-icon">!</div>
+      <div class="co-body"><strong>最容易用错的 3 个 prop：</strong> 第一是 <code>itemKey</code>，如果不稳定，高度缓存和 prepend 保位都会乱；第二是 <code>estimateSize</code>，如果偏差太大，dynamic 首屏体验会抖；第三是 <code>loading*Size</code>，如果和你真实 loading slot 高度偏差很大，分页场景会出现视觉错位。</div>
+    </div>
+  </section>
+
+  <section class="sec" id="fixed">
+    <div class="sec-label"><span class="ln"></span>FIXED</div>
+    <h3>定高模式：用固定高度把“滚动位置”映射成“索引范围”</h3>
+    <p>定高模式的核心判断可以压缩成一句话：<strong>既然每一项都一样高，那 scrollTop 落在哪个索引上就可以直接算出来。</strong> 所以这套模式不需要测量、不需要高度缓存、不需要纠结缓存失效，主要工作就是算范围、算偏移、渲染局部节点。</p>
+    <div class="card">
+      <div class="card-hd"><div class="card-icon g">≡</div><div class="card-tt">定高模式 5 步实现</div></div>
+      <ol>
+        <li><strong>准备固定输入。</strong> 父组件传入 <code>items</code>、<code>height</code>、<code>itemKey</code> 和 <code>sizing = { mode: 'fixed', itemSize }</code>。其中 <code>itemSize</code> 是所有后续计算的基准单位。</li>
+        <li><strong>监听滚动并记录 scrollOffset。</strong> 每次滚动时更新内部的 <code>scrollOffset</code>，这是 range 计算的唯一实时输入。</li>
+        <li><strong>根据固定高度计算真实可视区。</strong> 用 <code>Math.floor(scrollOffset / itemSize)</code> 算出 <code>startIndex</code>，再用 <code>viewportHeight / itemSize</code> 算出大概能看到多少项，从而得到 <code>endIndex</code>。</li>
+        <li><strong>在真实可视区外扩一层 overscan。</strong> 得到 <code>overscannedStartIndex</code> 和 <code>overscannedEndIndex</code>，让滚动边缘多渲染几项，避免快速滚动时出现空白。</li>
+        <li><strong>只渲染这一小段，并为每项计算 offset。</strong> 总容器高度直接等于 <code>items.length * itemSize</code>，而第 n 项的偏移就是 <code>n * itemSize</code>，最终通过 <code>translateY(offset)</code> 放到正确位置。</li>
+      </ol>
+    </div>
+    <table class="cmp-table">
+      <thead>
+        <tr><th>步骤</th><th>内部状态</th><th>公式或行为</th><th>结果</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>1</td><td><code>props.sizing.itemSize</code></td><td>固定高度输入</td><td>后续所有计算都有统一单位</td></tr>
+        <tr><td>2</td><td><code>scrollOffset</code></td><td>滚动事件驱动更新</td><td>知道用户现在滚到了哪里</td></tr>
+        <tr><td>3</td><td><code>startIndex / endIndex</code></td><td>除法 + 视口高度换算</td><td>得到真实可视区</td></tr>
+        <tr><td>4</td><td><code>overscanned*</code></td><td>前后扩 <code>overscan</code></td><td>得到实际渲染区</td></tr>
+        <tr><td>5</td><td><code>totalSize / offset</code></td><td><code>count * itemSize</code> / <code>index * itemSize</code></td><td>生成滚动条和节点定位</td></tr>
+      </tbody>
+    </table>
+    <div class="code-block">
+      <div class="code-hd">
+        <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <span class="fn">VirtualList.vue / fixed range 计算</span>
+      </div>
+      <pre class="code-body"><code>if (isFixedSizing.value) {
+  const size = props.sizing.itemSize
+  const baseStart = Math.floor(scrollOffset.value / size)
+  const visibleCount = Math.ceil(getViewportSize() / size)
+  const baseEnd = Math.min(props.items.length - 1, baseStart + visibleCount)
+
+  return {
+    startIndex: baseStart,
+    endIndex: baseEnd,
+    overscannedStartIndex: Math.max(0, baseStart - overscan),
+    overscannedEndIndex: Math.min(props.items.length - 1, baseEnd + overscan)
+  }
+}</code></pre>
+    </div>
+    <div class="co tip">
+      <div class="co-icon">✓</div>
+      <div class="co-body">定高模式的最终总结是：<strong>它本质上是一套 O(1) 范围换算 + O(k) 局部渲染</strong>。其中 k 是可视区项数而不是总数据量，所以它非常稳，也最适合先做成组件库的第一层能力。</div>
+    </div>
+  </section>
+
+  <section class="sec" id="dynamic">
+    <div class="sec-label"><span class="ln"></span>DYNAMIC</div>
+    <h3>不定高模式：先估算，再测量，再修正</h3>
+    <p>不定高模式最大的问题是：<strong>你不知道第 5000px 对应的是哪一项</strong>。因为每一项高度都可能不同，不能再靠除法。当前实现采取的是很典型的动态虚拟列表策略：先用估算值撑起初始模型，再在已渲染项上逐步获得真实高度，最后不断修正偏移和滚动位置。</p>
+    <div class="card">
+      <div class="card-hd"><div class="card-icon g">≈</div><div class="card-tt">动态高度完整链路</div></div>
+      <p><strong>estimate</strong> 给未测量项一个预估高度，<strong>measureRef</strong> 绑定到实际 DOM，内部通过 <code>ResizeObserver</code> 或同步测量拿到真实高度，写入 <code>sizeMap</code> 后，<code>baseSizes</code> / <code>baseOffsets</code> / <code>totalSize</code> 会整体更新。更新时如果影响到当前视口上方内容，还要用 anchor 修正 <code>scrollTop</code>，否则用户会感觉页面突然抖了一下。</p>
+    </div>
+    <div class="card">
+      <div class="card-hd"><div class="card-icon t">1-5</div><div class="card-tt">不定高模式 5 步实现</div></div>
+      <ol>
+        <li><strong>先建立估算尺寸层。</strong> 对每个 item，先通过 <code>sizeMap.get(key) ?? estimateSize</code> 拿到一个“当前可用高度”。没有真实测量时，估算值就是整个列表的临时世界模型。</li>
+        <li><strong>根据当前尺寸层生成前缀偏移数组。</strong> 也就是 <code>baseOffsets</code>。它表示每一项顶部距离列表起点的距离，后面既要靠它做二分查找，也要靠它给 item 定位。</li>
+        <li><strong>滚动时用二分查找定位 startIndex。</strong> 给定 <code>scrollOffset</code>，在 <code>baseOffsets</code> 里找“哪个区间包含它”。这一步把“像素空间”映射回“索引空间”。</li>
+        <li><strong>渲染可视区项目，并把 measureRef 交给每个真实 DOM。</strong> 已经渲染出来的项会进入真实测量流程，拿到它的实际高度。</li>
+        <li><strong>真实高度写回 sizeMap 后重算，并做 anchor 修正。</strong> 一旦某项高度变化，<code>baseSizes</code>、<code>baseOffsets</code>、<code>totalSize</code> 都会连锁更新。如果变化发生在当前视口上方，还要修正 <code>scrollTop</code>，否则视觉上会跳。</li>
+      </ol>
+    </div>
+    <table class="cmp-table">
+      <thead>
+        <tr><th>步骤</th><th>关键对象</th><th>它解决的问题</th><th>如果没有它会怎样</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>1</td><td><code>estimateSize</code> + <code>sizeMap</code></td><td>给未测量项一个可参与计算的高度</td><td>首屏没有稳定总高度，滚动模型不成立</td></tr>
+        <tr><td>2</td><td><code>baseOffsets</code></td><td>把每项的起始位置显式算出来</td><td>没法快速从 offset 反查索引</td></tr>
+        <tr><td>3</td><td>二分查找</td><td>把滚动偏移高效映射成起始项</td><td>只能线性遍历，滚动越快越吃力</td></tr>
+        <tr><td>4</td><td><code>measureRef</code></td><td>把真实 DOM 纳入高度测量</td><td>估算值永远不会被真实值替换</td></tr>
+        <tr><td>5</td><td><code>currentAnchorSnapshot</code></td><td>在高度修正后保住当前视口</td><td>用户会感觉列表抖动、跳动</td></tr>
+      </tbody>
+    </table>
+    <div class="code-block">
+      <div class="code-hd">
+        <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <span class="fn">VirtualList.vue / dynamic size 与二分</span>
+      </div>
+      <pre class="code-body"><code>function getItemSize(item, index) {
+  const key = getItemKey(item, index)
+  if (isFixedSizing.value) return props.sizing.itemSize
+  return sizeMap.value.get(key) ?? getEstimateSize(item, index)
+}
+
+const baseOffsets = computed(() => {
+  const offsets = new Array(props.items.length).fill(0)
+  for (let index = 1; index &lt; props.items.length; index++) {
+    offsets[index] = offsets[index - 1] + baseSizes.value[index - 1]
+  }
+  return offsets
+})
+
+function findStartIndex(offset) {
+  let low = 0
+  let high = baseOffsets.value.length - 1
+  while (low &lt;= high) {
+    const mid = Math.floor((low + high) / 2)
+    const start = baseOffsets.value[mid]
+    const end = start + baseSizes.value[mid]
+    if (offset &lt; start) high = mid - 1
+    else if (offset &gt;= end) low = mid + 1
+    else return mid
+  }
+  return Math.max(0, low - 1)
+}</code></pre>
+    </div>
+    <div class="pros-cons">
+      <div class="pc pro">
+        <h4>动态模式的收益</h4>
+        <ul>
+          <li>可以承载卡片流、聊天消息、富文本块这类真实业务内容。</li>
+          <li>对调用方透明，只需要提供估算高度和可测量 DOM。</li>
+          <li>能和 prepend 历史消息、异步分页一起工作。</li>
+        </ul>
+      </div>
+      <div class="pc con">
+        <h4>动态模式的代价</h4>
+        <ul>
+          <li>需要缓存尺寸，缓存失效时要考虑重新测量。</li>
+          <li>图片、折叠面板、宽度变化都会造成二次高度变化。</li>
+          <li>必须处理滚动修正，否则会出现明显跳动。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="co info">
+      <div class="co-icon">ℹ</div>
+      <div class="co-body">不定高模式的最终总结可以记成一句话：<strong>先假设，再验证，再修正，并保证修正过程对用户尽量不可见。</strong> 这就是它比定高模式难很多的根本原因。</div>
+    </div>
+  </section>
+
+  <section class="sec" id="structures">
+    <div class="sec-label"><span class="ln"></span>STRUCTURES</div>
+    <h3>这份实现里最关键的 6 个内部状态</h3>
+    <table class="cmp-table">
+      <thead>
+        <tr><th>状态</th><th>作用</th><th>为什么重要</th><th>在哪类场景用到</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>scrollOffset</code></td><td>当前滚动位置</td><td>所有 range 计算都从它开始</td><td>fixed / dynamic 通用</td></tr>
+        <tr><td><code>sizeMap</code></td><td>缓存 key 到真实高度</td><td>动态模式需要真实尺寸来替代估算</td><td>dynamic</td></tr>
+        <tr><td><code>baseOffsets</code></td><td>前缀偏移数组</td><td>支持二分查找和正确定位 translateY</td><td>dynamic</td></tr>
+        <tr><td><code>visibleRange</code></td><td>start/end + overscan 后范围</td><td>决定实际渲染哪些节点</td><td>全部模式</td></tr>
+        <tr><td><code>currentAnchorSnapshot</code></td><td>当前锚点快照</td><td>为 prepend 和测量修正保留视觉位置</td><td>dynamic / prepend</td></tr>
+        <tr><td><code>beforeBoundaryArmed</code> / <code>afterBoundaryArmed</code></td><td>边界触发闸门</td><td>避免反复 emit load-more 事件</td><td>异步分页</td></tr>
+      </tbody>
+    </table>
+    <div class="card">
+      <div class="card-hd"><div class="card-icon b">⚓</div><div class="card-tt">Anchor 快照解决了两个问题</div></div>
+      <p>一个是 <strong>prepend 历史数据</strong>，即数组前面插入了新项，但用户当前看到的那条消息不能突然被顶走；另一个是 <strong>动态测量修正</strong>，即上方某个 item 被测量后高度变了，视口应该补偿同样的像素差。当前实现把这两件事统一到了 anchor 思路里：先记住视口当前锚点，再在数据或尺寸变更后恢复它的位置。</p>
+    </div>
+    <div class="co info">
+      <div class="co-icon">ℹ</div>
+      <div class="co-body"><strong>从代码角度看，Anchor 什么时候触发是有明确判断的。</strong> prepend 场景下，组件是在 <code>watch(() =&gt; props.items)</code> 里比较新旧 key 列表，只有当 <code>isPrepended(previousKeys, nextKeys)</code> 为真，并且 <code>preserveScrollOnPrepend</code> 开启时，才会在更新后执行 <code>restoreAnchor</code>。动态高度修正场景下，组件是在 <code>updateMeasuredSize</code> 里判断当前发生高度变化的 item 的 <code>index</code> 是否小于 <code>visibleRange.startIndex</code>，也就是它是不是位于当前视口上方；只有这种“会改变视口上方累计高度”的变化，才会触发 anchor 恢复。</div>
+    </div>
+    <div class="code-block">
+      <div class="code-hd">
+        <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <span class="fn">VirtualList.vue / 代码里是怎么判断 Anchor 该不该触发的</span>
+      </div>
+      <pre class="code-body"><code>watch(
+  () =&gt; props.items,
+  (nextItems) =&gt; {
+    const nextKeys = nextItems.map(...)
+    const anchor =
+      props.preserveScrollOnPrepend &&
+      previousKeys.value.length &&
+      isPrepended(previousKeys.value, nextKeys)
+        ? currentAnchorSnapshot.value
+        : null
+
+    if (anchor) {
+      nextTick(() =&gt; restoreAnchor(anchor))
+    }
+  }
+)
+
+function updateMeasuredSize(key, index, nextSize) {
+  const anchor = !pendingAnchorCorrection && index &lt; visibleRange.value.startIndex
+    ? getAnchorSnapshot()
+    : null
+
+  sizeMap.value = nextMap
+
+  if (anchor) {
+    nextTick(() =&gt; restoreAnchor(anchor))
+  }
+}</code></pre>
+    </div>
+    <div class="code-block">
+      <div class="code-hd">
+        <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <span class="fn">VirtualList.vue / 虚拟项输出</span>
+      </div>
+      <pre class="code-body"><code>const virtualItems = computed(() =&gt; {
+  const { overscannedStartIndex, overscannedEndIndex } = visibleRange.value
+  if (overscannedEndIndex &lt; overscannedStartIndex) return []
+
+  const items = []
+  for (let index = overscannedStartIndex; index &lt;= overscannedEndIndex; index++) {
+    const item = props.items[index]
+    const key = getItemKey(item, index)
+    items.push({
+      index,
+      key,
+      item,
+      offset: itemOffsets.value[index],
+      measureRef: (element) =&gt; setMeasuredElement(key, index, element)
+    })
+  }
+  return items
+})</code></pre>
+    </div>
+  </section>
+
+  <section class="sec" id="pagination">
+    <div class="sec-label"><span class="ln"></span>PAGINATION</div>
+    <h3>异步分页协作：组件不请求数据，但负责判断“什么时候该请求”</h3>
+    <p>这部分最容易被误解。当前实现不是把 <code>fetch</code> 写进 VirtualList，而是把异步列表真正需要的基础设施写进组件：边界检测、重复触发抑制、loading 区布局、prepend 保位、按 key 滚动。请求本身仍然放在父组件。</p>
+    <div class="grid2">
+      <div class="gi">
+        <div class="lb" style="color:var(--green)">BOUNDARY</div>
+        <div class="gi-icon">↕</div>
+        <h4>边界检测</h4>
+        <p>不是等滚到绝对顶部或底部，而是看 <code>overscannedStartIndex</code> / <code>overscannedEndIndex</code> 是否触达预取阈值。</p>
+      </div>
+      <div class="gi">
+        <div class="lb" style="color:var(--teal)">GATING</div>
+        <div class="gi-icon" style="background:var(--teal-dim);color:var(--teal)">⛔</div>
+        <h4>重复触发抑制</h4>
+        <p><code>beforeBoundaryArmed</code> 和 <code>afterBoundaryArmed</code> 会在一次加载触发后暂时上锁，直到离开边界或 loading 结束再重新 armed。</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-hd"><div class="card-icon a">↕</div><div class="card-tt">异步分页 5 步实现</div></div>
+      <ol>
+        <li><strong>先把数据方向建模清楚。</strong> 当前实现把“前面还有没有更多”和“后面还有没有更多”分开，通过 <code>hasMoreBefore</code> / <code>hasMoreAfter</code> 建模；loading 也拆成 <code>loadingBefore</code> / <code>loadingAfter</code>。</li>
+        <li><strong>基于 overscanned range 做预取判断。</strong> 不是等真的滚到底，而是当 <code>overscannedEndIndex</code> 接近尾部，或者 <code>overscannedStartIndex</code> 接近头部时，就认为该预取了。</li>
+        <li><strong>通过 armed 状态抑制重复触发。</strong> 当一次 <code>load-more-before</code> 或 <code>load-more-after</code> 发出后，会暂时把对应方向的 armed 设为 false，直到条件解除或 loading 结束再恢复。</li>
+        <li><strong>把 loading 区域纳入整张虚拟布局。</strong> 顶部 loading 和底部 loading 不是简单插在列表外面，而是通过 <code>beforeLoadingSize</code> / <code>afterLoadingSize</code> 参与总高度计算，避免滚动模型断裂。</li>
+        <li><strong>prepend 或 append 完成后恢复稳定视口。</strong> append 主要是扩总高度并重算 range；prepend 更难，要借助 <code>preserveScrollOnPrepend</code> 和 anchor 快照尽量保持用户原来的可视内容不跳走。</li>
+      </ol>
+    </div>
+    <div class="co info">
+      <div class="co-icon">ℹ</div>
+      <div class="co-body"><strong>“接近预取阈值” 具体就是在看 <code>preloadBefore</code> / <code>preloadAfter</code>。</strong> 例如总条数是 50，<code>preloadAfter = 6</code>，那就表示当你已经接近尾部 6 项时就可以提前请求。此时如果 overscan 后的最后一项索引已经达到 <code>50 - 1 - 6 = 43</code>，组件就会认为已经接近底部阈值。默认值是 <code>0</code>，表示不额外提前很多，而是在非常接近边界时才触发。</div>
+    </div>
+    <div class="co info">
+      <div class="co-icon">ℹ</div>
+      <div class="co-body"><strong>从代码角度看，分页事件什么时候触发也有明确判断。</strong> 先由 <code>visibleRange</code> 算出 <code>overscannedStartIndex</code> 和 <code>overscannedEndIndex</code>，再通过 <code>isNearBeforeBoundary</code> / <code>isNearAfterBoundary</code> 判断是否进入阈值区间。最后还要再过一层条件：该方向还有更多数据、当前不在 loading、对应的 armed 闸门是打开的。只有这些条件同时满足，组件内部才会真正执行 <code>emit('load-more-before')</code> 或 <code>emit('load-more-after')</code>。</div>
+    </div>
+    <div class="code-block">
+      <div class="code-hd">
+        <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <span class="fn">VirtualList.vue / 代码里是怎么判断分页事件该不该触发的</span>
+      </div>
+      <pre class="code-body"><code>const isNearBeforeBoundary = computed(() =&gt; {
+  return visibleRange.value.overscannedStartIndex &lt;= Math.max(props.preloadBefore, 0)
+})
+
+const isNearAfterBoundary = computed(() =&gt; {
+  return visibleRange.value.overscannedEndIndex &gt;= props.items.length - 1 - Math.max(props.preloadAfter, 0)
+})
+
+if (isNearAfterBoundary.value) {
+  if (afterBoundaryArmed.value && props.hasMoreAfter && !props.loadingAfter) {
+    emit('load-more-after')
+  }
+}</code></pre>
+    </div>
+    <div class="co info">
+      <div class="co-icon">ℹ</div>
+      <div class="co-body"><strong>这里的“预取阈值”就是 <code>preloadBefore</code> / <code>preloadAfter</code>。</strong> 例如总共有 50 条数据，<code>preloadAfter = 6</code>，那就表示“当你已经接近尾部 6 项时就可以提前请求”。如果当前 overscan 后的最后一项索引已经达到 <code>50 - 1 - 6 = 43</code>，组件就会认为已经接近底部阈值。默认值是 <code>0</code>，也就是不提前很多，只在非常靠近边界时触发。</div>
+    </div>
+    <table class="cmp-table">
+      <thead>
+        <tr><th>步骤</th><th>内部能力</th><th>外部配合</th><th>价值</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>1</td><td>方向分离 props</td><td>父组件维护 before/after 两边状态</td><td>支持时间线和聊天这类双向列表</td></tr>
+        <tr><td>2</td><td><code>preloadBefore/After</code></td><td>父组件监听 load-more 事件</td><td>提前请求，不等用户撞到边界</td></tr>
+        <tr><td>3</td><td><code>beforeBoundaryArmed</code> / <code>afterBoundaryArmed</code></td><td>请求结束后 loading 归位</td><td>避免同一滚动区间反复触发</td></tr>
+        <tr><td>4</td><td><code>beforeLoadingSize</code> / <code>afterLoadingSize</code></td><td>父组件提供 loading slot</td><td>加载中时布局仍然连续</td></tr>
+        <tr><td>5</td><td>anchor 保位 + <code>scrollToKey</code></td><td>父组件按方向拼接数据</td><td>远程分页时体验更接近成熟库</td></tr>
+      </tbody>
+    </table>
+    <div class="code-block">
+      <div class="code-hd">
+        <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <span class="fn">VirtualList.vue / 分页触发</span>
+      </div>
+      <pre class="code-body"><code>if (isNearStart.value) {
+  emit('reach-start')
+  if (beforeBoundaryArmed.value && props.hasMoreBefore && !props.loadingBefore) {
+    beforeBoundaryArmed.value = false
+    emit('load-more-before')
+  }
+} else {
+  beforeBoundaryArmed.value = true
+}
+
+if (isNearEnd.value) {
+  emit('reach-end')
+  if (afterBoundaryArmed.value && props.hasMoreAfter && !props.loadingAfter) {
+    afterBoundaryArmed.value = false
+    emit('load-more-after')
+  }
+} else {
+  afterBoundaryArmed.value = true
+}</code></pre>
+    </div>
+    <div class="co tip">
+      <div class="co-icon">✓</div>
+      <div class="co-body">这是比较成熟的分层方式。VirtualList 只负责知道“你快到边界了”，真正去调用接口、拼接分页数据、处理错误态的职责仍然留给父组件。</div>
+    </div>
+    <table class="cmp-table">
+      <thead>
+        <tr><th>场景</th><th>父组件做什么</th><th>VirtualList 做什么</th><th>注意点</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>向下 append</td><td>监听 <code>load-more-after</code>，请求下一页后追加数组</td><td>扩总高度，重新算 range</td><td>dynamic 模式先估算再修正</td></tr>
+        <tr><td>向上 prepend</td><td>监听 <code>load-more-before</code>，把旧消息插到数组头部</td><td>使用 anchor 快照尽量保位</td><td>建议开启 <code>preserveScrollOnPrepend</code></td></tr>
+      </tbody>
+    </table>
+    <div class="co tip">
+      <div class="co-icon">✓</div>
+      <div class="co-body">异步分页这一层的最终总结是：<strong>VirtualList 负责“边界感知 + 布局稳定”，父组件负责“请求数据 + 维护分页状态”。</strong> 这样虚拟列表仍然是通用基础组件，而不是被业务接口绑死的半成品。</div>
+    </div>
+  </section>
+
+  <section class="sec" id="parent-flow">
+    <div class="sec-label"><span class="ln"></span>PARENT FLOW</div>
+    <h3>异步获取数据时，父组件应该怎么写</h3>
+    <p>这里专门讲你最关心的协作层。VirtualList 在触发 <code>load-more-after</code> 或 <code>load-more-before</code> 时，不会自己请求接口，它只是告诉父组件“现在到了合适的取数时机”。真正该做的事情都在父组件里：防重入、发请求、拼接数据、更新 <code>hasMore</code>、关闭 loading。</p>
+
+    <div class="grid2">
+      <div class="gi">
+        <div class="lb" style="color:var(--green)">AFTER</div>
+        <div class="gi-icon">↓</div>
+        <h4>普通商品列表：向下加载更多</h4>
+        <p>这是最常见的电商场景。商品列表从上往下展示，滚到接近底部时，请求下一页并把结果追加到尾部。</p>
+      </div>
+      <div class="gi">
+        <div class="lb" style="color:var(--teal)">BEFORE</div>
+        <div class="gi-icon" style="background:var(--teal-dim);color:var(--teal)">↑</div>
+        <h4>倒序商品流：向上补更早数据</h4>
+        <p>比如“商品变更日志”“上新时间流”“审核记录流”。最新记录在下方或当前视口附近，更早记录在顶部，需要滚到上面时再补历史数据。</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hd"><div class="card-icon g">1-5</div><div class="card-tt">场景 A：<code>load-more-after</code> 触发后，父组件的 5 步动作</div></div>
+      <ol>
+        <li><strong>维护基础状态。</strong> 你至少需要 <code>products</code>、<code>page</code>、<code>hasMoreAfter</code>、<code>loadingAfter</code>。</li>
+        <li><strong>把状态传给 VirtualList。</strong> 比如传 <code>:items="products"</code>、<code>:has-more-after="hasMoreAfter"</code>、<code>:loading-after="loadingAfter"</code>。</li>
+        <li><strong>监听 <code>@load-more-after</code>。</strong> 一旦触发，就执行父组件里的 <code>fetchNextProducts()</code>。</li>
+        <li><strong>请求成功后 append。</strong> 用 <code>products.value = [...products.value, ...res.list]</code> 把新商品拼到尾部，再更新页码和是否还有下一页。</li>
+        <li><strong>最后关闭 loading。</strong> 关闭后组件会重新 armed，允许下一次接近底部时继续触发。</li>
+      </ol>
+    </div>
+
+    <div class="code-block">
+      <div class="code-hd">
+        <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <span class="fn">父组件 / 普通商品列表 append 示例</span>
+      </div>
+      <pre class="code-body"><code>const products = ref([])
+const page = ref(1)
+const hasMoreAfter = ref(true)
+const loadingAfter = ref(false)
+
+async function fetchNextProducts() {
+  if (loadingAfter.value || !hasMoreAfter.value) return
+
+  loadingAfter.value = true
+  try {
+    const res = await getProductPage({ page: page.value, pageSize: 20 })
+
+    products.value = [...products.value, ...res.list]
+    page.value += 1
+    hasMoreAfter.value = res.hasMore
+  } finally {
+    loadingAfter.value = false
+  }
+}</code></pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-hd">
+        <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <span class="fn">父组件模板 / append 用法</span>
+      </div>
+      <pre class="code-body"><code>&lt;VirtualList
+  :items="products"
+  :height="560"
+  item-key="id"
+  :sizing="{ mode: 'fixed', itemSize: 96 }"
+  :has-more-after="hasMoreAfter"
+  :loading-after="loadingAfter"
+  :preload-after="4"
+  @load-more-after="fetchNextProducts"
+&gt;
+  &lt;template #default="{ item }"&gt;
+    &lt;ProductRow :product="item" /&gt;
+  &lt;/template&gt;
+
+  &lt;template #loading-after&gt;
+    正在加载下一页商品...
+  &lt;/template&gt;
+&lt;/VirtualList&gt;</code></pre>
+    </div>
+
+    <div class="co tip">
+      <div class="co-icon">✓</div>
+      <div class="co-body">普通商品列表里，<code>load-more-after</code> 触发后的核心就两件事：<strong>防止重复请求</strong>，以及<strong>把结果正确地追加到尾部</strong>。这个场景和当前组件的契合度最高。</div>
+    </div>
+    <div class="co info">
+      <div class="co-icon">ℹ</div>
+      <div class="co-body"><strong>当前 demo 的父组件采用的是“分页结果持续拼接”的模式，不是“整页替换”。</strong> 也就是说，请求下一页后，父组件会把新结果继续 append 到现有 <code>items</code> 后面；请求更早历史数据时，则 prepend 到前面。这样 <code>items</code> 会越来越长，但 VirtualList 仍然只渲染当前可视区和缓冲区那一小段 DOM。</div>
+    </div>
+
+    <div class="card">
+      <div class="card-hd"><div class="card-icon t">1-5</div><div class="card-tt">场景 B：<code>load-more-before</code> 触发后，父组件的 5 步动作</div></div>
+      <ol>
+        <li><strong>维护顶部方向状态。</strong> 你至少需要 <code>timelineItems</code>、<code>beforeCursor</code>、<code>hasMoreBefore</code>、<code>loadingBefore</code>。</li>
+        <li><strong>开启 <code>preserveScrollOnPrepend</code>。</strong> 因为这种场景最怕的不是加载失败，而是加载成功后把用户当前看的那条记录顶走。</li>
+        <li><strong>监听 <code>@load-more-before</code>。</strong> 触发后，请求更早的一批商品记录。</li>
+        <li><strong>请求成功后 prepend。</strong> 用 <code>timelineItems.value = [...res.list, ...timelineItems.value]</code> 把老数据插到数组头部。</li>
+        <li><strong>关闭 loading 并更新 cursor。</strong> 组件会结合 anchor 快照尽量把当前视口恢复到原来的视觉位置。</li>
+      </ol>
+    </div>
+
+    <div class="code-block">
+      <div class="code-hd">
+        <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <span class="fn">父组件 / 倒序商品流 prepend 示例</span>
+      </div>
+      <pre class="code-body"><code>const timelineItems = ref([])
+const beforeCursor = ref('')
+const hasMoreBefore = ref(true)
+const loadingBefore = ref(false)
+
+async function fetchOlderProducts() {
+  if (loadingBefore.value || !hasMoreBefore.value) return
+
+  loadingBefore.value = true
+  try {
+    const res = await getOlderProductTimeline({ before: beforeCursor.value, pageSize: 20 })
+
+    timelineItems.value = [...res.list, ...timelineItems.value]
+    beforeCursor.value = res.nextCursor
+    hasMoreBefore.value = res.hasMore
+  } finally {
+    loadingBefore.value = false
+  }
+}</code></pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-hd">
+        <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <span class="fn">父组件模板 / prepend 用法</span>
+      </div>
+      <pre class="code-body"><code>&lt;VirtualList
+  :items="timelineItems"
+  :height="560"
+  item-key="id"
+  :sizing="{ mode: 'dynamic', estimateSize: 88 }"
+  :has-more-before="hasMoreBefore"
+  :loading-before="loadingBefore"
+  :preload-before="3"
+  preserve-scroll-on-prepend
+  @load-more-before="fetchOlderProducts"
+&gt;
+  &lt;template #default="{ item, measureRef }"&gt;
+    &lt;ProductTimelineCard :ref="measureRef" :item="item" /&gt;
+  &lt;/template&gt;
+
+  &lt;template #loading-before&gt;
+    正在加载更早的商品记录...
+  &lt;/template&gt;
+&lt;/VirtualList&gt;</code></pre>
+    </div>
+
+    <table class="cmp-table">
+      <thead>
+        <tr><th>触发事件</th><th>父组件该做什么</th><th>数组怎么拼</th><th>最关键的注意点</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>load-more-after</code></td><td>请求下一页商品</td><td>尾部 append</td><td>防重复请求，正确更新 <code>hasMoreAfter</code></td></tr>
+        <tr><td><code>load-more-before</code></td><td>请求更早的商品记录</td><td>头部 prepend</td><td>开启 <code>preserveScrollOnPrepend</code>，避免视口跳动</td></tr>
+      </tbody>
+    </table>
+
+    <div class="co info">
+      <div class="co-icon">ℹ</div>
+      <div class="co-body">把这部分总结成一句话：<strong>VirtualList 负责“触发时机”和“滚动稳定”，父组件负责“请求、拼接、翻页状态”。</strong> 这样组件才会长期保持通用。</div>
+    </div>
+  </section>
+
+  <section class="sec" id="api-contract">
+    <div class="sec-label"><span class="ln"></span>API CONTRACT</div>
+    <h3>组件对外协议：Emits、Slots、Expose Methods 分别是什么意思</h3>
+    <p>这一节把组件边界补齐。也就是：父组件能收到哪些事件、能往组件里塞哪些 UI、还能主动调用哪些方法。你把这层搞清楚，VirtualList 就不只是“会滚”，而是一个完整可协作的基础组件。</p>
+
+    <div class="card">
+      <div class="card-hd"><div class="card-icon g">emit</div><div class="card-tt">Emits：组件向外报告什么</div></div>
+      <p><strong><code>load-more-before</code> 和 <code>load-more-after</code> 本质上就是这个组件定义出来的自定义事件。</strong> 它们不是浏览器原生事件，也不是 Vue 自动生成的事件，而是组件内部在合适时机主动调用 <code>emit('load-more-before')</code> / <code>emit('load-more-after')</code> 发出来的。</p>
+      <table class="cmp-table">
+        <thead>
+          <tr><th>事件</th><th>含义</th><th>什么时候触发</th><th>常见用途</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>scroll</code></td><td>当前滚动状态</td><td>滚动中和滚动结束时</td><td>埋点、联动、调试滚动位置</td></tr>
+          <tr><td><code>range-change</code></td><td>当前真实可视范围</td><td><code>visibleRange</code> 变化时</td><td>知道哪些数据正在被看到</td></tr>
+          <tr><td><code>item-resize</code></td><td>某个 item 被重新测量</td><td>dynamic 模式高度变化时</td><td>调试动态高度、统计高度变化</td></tr>
+          <tr><td><code>reach-start</code></td><td>接近顶部边界</td><td>触达顶部预取阈值时</td><td>感知用户接近顶部</td></tr>
+          <tr><td><code>reach-end</code></td><td>接近底部边界</td><td>触达底部预取阈值时</td><td>感知用户接近底部</td></tr>
+          <tr><td><code>load-more-before</code></td><td>建议取顶部数据</td><td>顶部可加载且闸门打开时</td><td>请求更早一页数据</td></tr>
+          <tr><td><code>load-more-after</code></td><td>建议取底部数据</td><td>底部可加载且闸门打开时</td><td>请求下一页数据</td></tr>
+        </tbody>
+      </table>
+      <p>这里最容易混淆的是：<code>reach-start / reach-end</code> 更像“位置事件”，而 <code>load-more-before / load-more-after</code> 更像“带业务含义的协作事件”。</p>
+    </div>
+
+    <div class="code-block">
+      <div class="code-hd">
+        <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <span class="fn">VirtualList.vue / emitRangeChange 与边界触发</span>
+      </div>
+      <pre class="code-body"><code>watch(
+  () =&gt; visibleRange.value,
+  (range) =&gt; {
+    emitRangeChange(range)
+    evaluateBoundaryTriggers()
+  },
+  { immediate: true, deep: true }
+)
+
+function evaluateBoundaryTriggers() {
+  if (isNearBeforeBoundary.value) {
+    emit('reach-start')
+    if (beforeBoundaryArmed.value && props.hasMoreBefore && !props.loadingBefore) {
+      beforeBoundaryArmed.value = false
+      emit('load-more-before')
+    }
+  }
+
+  if (isNearAfterBoundary.value) {
+    emit('reach-end')
+    if (afterBoundaryArmed.value && props.hasMoreAfter && !props.loadingAfter) {
+      afterBoundaryArmed.value = false
+      emit('load-more-after')
+    }
+  }
+}</code></pre>
+    </div>
+
+    <div class="card">
+      <div class="card-hd"><div class="card-icon r">how</div><div class="card-tt">这两个自定义事件到底是怎么被触发出来的</div></div>
+      <ol>
+        <li><strong>先滚动。</strong> 用户滚动时，<code>handleScroll</code> 会更新 <code>scrollOffset</code>。</li>
+        <li><strong>再重算范围。</strong> <code>visibleRange</code> 会因为 <code>scrollOffset</code> 变化而重算。</li>
+        <li><strong>再判断是否靠近边界。</strong> 组件会看 <code>overscannedStartIndex</code> / <code>overscannedEndIndex</code> 是否已经接近预取阈值。</li>
+        <li><strong>再检查当前能不能发事件。</strong> 例如底部方向要同时满足：<code>hasMoreAfter = true</code>、<code>loadingAfter = false</code>、<code>afterBoundaryArmed = true</code>。</li>
+        <li><strong>最后 emit 自定义事件。</strong> 条件都满足时，组件内部直接执行 <code>emit('load-more-after')</code> 或 <code>emit('load-more-before')</code>，父组件通过 <code>@load-more-after</code> / <code>@load-more-before</code> 接住它。</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <div class="card-hd"><div class="card-icon t">slot</div><div class="card-tt">Slots：父组件可以把什么 UI 塞进去</div></div>
+      <table class="cmp-table">
+        <thead>
+          <tr><th>Slot</th><th>含义</th><th>适用场景</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>default</code></td><td>每一项真正的渲染内容</td><td>所有场景</td></tr>
+          <tr><td><code>empty</code></td><td>空列表时的内容</td><td>筛选无结果、远程列表空态</td></tr>
+          <tr><td><code>loading-before</code></td><td>顶部 loading 区</td><td>向上加载历史数据</td></tr>
+          <tr><td><code>loading-after</code></td><td>底部 loading 区</td><td>向下加载更多数据</td></tr>
+        </tbody>
+      </table>
+      <p>默认 slot 收到的参数有 <code>item</code>、<code>index</code>、<code>measureRef</code>、<code>size</code>、<code>isVisible</code>。其中 <code>measureRef</code> 在 dynamic 模式最关键，因为它决定组件到底测量哪个 DOM。</p>
+    </div>
+
+    <div class="code-block">
+      <div class="code-hd">
+        <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <span class="fn">dynamic 场景 / default slot 最关键的写法</span>
+      </div>
+      <pre class="code-body"><code>&lt;template #default="{ item, measureRef }"&gt;
+  &lt;div :ref="measureRef"&gt;
+    &lt;ProductCard :product="item" /&gt;
+  &lt;/div&gt;
+&lt;/template&gt;</code></pre>
+    </div>
+
+    <div class="card">
+      <div class="card-hd"><div class="card-icon a">ref</div><div class="card-tt">Expose Methods：父组件还可以主动控制它</div></div>
+      <table class="cmp-table">
+        <thead>
+          <tr><th>方法</th><th>作用</th><th>典型使用场景</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>scrollTo(offset)</code></td><td>滚到指定像素位置</td><td>恢复历史滚动位置</td></tr>
+          <tr><td><code>scrollToIndex(index, align)</code></td><td>滚到指定索引项</td><td>跳转到第 N 个商品</td></tr>
+          <tr><td><code>scrollToKey(key, align)</code></td><td>滚到指定 key 对应项</td><td>按 id 精准定位某个商品或消息</td></tr>
+          <tr><td><code>getScrollOffset()</code></td><td>拿当前滚动像素</td><td>调试、状态同步</td></tr>
+          <tr><td><code>getVisibleRange()</code></td><td>拿当前可视索引区间</td><td>调试、联动判断</td></tr>
+          <tr><td><code>measure()</code></td><td>手动重新测量已渲染项</td><td>容器尺寸变化、字体变化</td></tr>
+          <tr><td><code>reset()</code></td><td>清空全部高度缓存</td><td>动态内容整体结构变化</td></tr>
+          <tr><td><code>resetAfterIndex(index)</code></td><td>清空某索引之后的缓存</td><td>列表后半段高度可能失效</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="code-block">
+      <div class="code-hd">
+        <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <span class="fn">VirtualList.vue / defineExpose</span>
+      </div>
+      <pre class="code-body"><code>defineExpose({
+  scrollTo,
+  scrollToIndex,
+  scrollToKey,
+  getScrollOffset: () =&gt; scrollOffset.value,
+  getVisibleRange: () =&gt; ({ startIndex, endIndex }),
+  measure,
+  reset,
+  resetAfterIndex
+})</code></pre>
+    </div>
+
+    <div class="co info">
+      <div class="co-icon">ℹ</div>
+      <div class="co-body">这一层可以浓缩成一句话：<strong>props 决定组件怎么工作，slots 决定每项长什么样，emits 负责把运行信息抛给外部，expose methods 负责让外部主动控制它。</strong></div>
+    </div>
+  </section>
+
+  <section class="sec" id="source-walk">
+    <div class="sec-label"><span class="ln"></span>SOURCE WALK</div>
+    <h3>源码执行链路：真正运行时，这个组件内部是按什么顺序动起来的</h3>
+    <p>如果你准备去读 <code>VirtualList.vue</code>，最容易迷失的点是：状态很多、watch 很多、computed 也很多。最好的方法不是从上到下硬读，而是按执行链路读。</p>
+
+    <div class="flow">
+      <div class="flow-item">
+        <div class="flow-line"><div class="flow-dot">1</div><div class="flow-conn"></div></div>
+        <div class="flow-body"><h4>先初始化</h4><p><code>onMounted</code> 时先获取视口高度、初始化 ResizeObserver、观察已渲染元素，并立刻发一次 <code>range-change</code> 与边界评估。</p></div>
+      </div>
+      <div class="flow-item">
+        <div class="flow-line"><div class="flow-dot">2</div><div class="flow-conn"></div></div>
+        <div class="flow-body"><h4>用户开始滚动</h4><p><code>handleScroll</code> 更新 <code>scrollOffset</code>、<code>viewportSize</code>，刷新 anchor 快照，发出 <code>scroll</code> 事件，并安排滚动结束计时器。</p></div>
+      </div>
+      <div class="flow-item">
+        <div class="flow-line"><div class="flow-dot">3</div><div class="flow-conn"></div></div>
+        <div class="flow-body"><h4>visibleRange 自动重算</h4><p>因为 <code>scrollOffset</code> 变化，<code>visibleRange</code> 会重新计算当前 start/end 和 overscan 后的范围。fixed 走除法，dynamic 走偏移数组 + 二分。</p></div>
+      </div>
+      <div class="flow-item">
+        <div class="flow-line"><div class="flow-dot">4</div><div class="flow-conn"></div></div>
+        <div class="flow-body"><h4>virtualItems 输出当前可渲染节点</h4><p>组件把范围中的每一项包装成带有 <code>offset</code>、<code>size</code>、<code>measureRef</code> 的虚拟项，模板只负责渲染它们。</p></div>
+      </div>
+      <div class="flow-item">
+        <div class="flow-line"><div class="flow-dot">5</div><div class="flow-conn"></div></div>
+        <div class="flow-body"><h4>dynamic 模式进入测量链</h4><p><code>measureRef</code> 最终进入 <code>setMeasuredElement</code>，然后走到 <code>measureElement</code> 和 <code>updateMeasuredSize</code>，把真实高度写入 <code>sizeMap</code>。</p></div>
+      </div>
+      <div class="flow-item">
+        <div class="flow-line"><div class="flow-dot">6</div></div>
+        <div class="flow-body"><h4>必要时做 anchor 修正</h4><p>如果上方某项高度变了，或者 prepend 插入了新数据，组件会尝试恢复旧的 anchor 快照，保证当前视口尽量不跳。</p></div>
+      </div>
+    </div>
+
+    <div class="code-block">
+      <div class="code-hd">
+        <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <span class="fn">VirtualList.vue / handleScroll</span>
+      </div>
+      <pre class="code-body"><code>function handleScroll(event: Event) {
+  if (props.disabled) return
+
+  const target = event.target as HTMLDivElement
+  scrollOffset.value = target.scrollTop
+  viewportSize.value = getViewportSize()
+  refreshAnchorSnapshot()
+  emitScroll(true)
+  evaluateBoundaryTriggers()
+  scheduleScrollEnd()
+}</code></pre>
+    </div>
+
+    <div class="grid2">
+      <div class="gi">
+        <div class="lb" style="color:var(--green)">COMPUTED CORE</div>
+        <div class="gi-icon">⊂</div>
+        <h4><code>visibleRange</code></h4>
+        <p>这是“当前该渲染哪一段”的核心 computed，一切滚动后的渲染更新都由它驱动。</p>
+      </div>
+      <div class="gi">
+        <div class="lb" style="color:var(--teal)">RENDER CORE</div>
+        <div class="gi-icon" style="background:var(--teal-dim);color:var(--teal)">⊞</div>
+        <h4><code>virtualItems</code></h4>
+        <p>这是模板真正消费的数据，把索引区间转换成带定位信息和测量能力的渲染对象。</p>
+      </div>
+    </div>
+
+    <div class="code-block">
+      <div class="code-hd">
+        <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <span class="fn">VirtualList.vue / dynamic 测量链</span>
+      </div>
+      <pre class="code-body"><code>setMeasuredElement(...)
+  -&gt; measureElement(...)
+  -&gt; updateMeasuredSize(...)
+  -&gt; sizeMap 更新
+  -&gt; baseSizes / baseOffsets / totalSize 连锁更新
+  -&gt; 必要时 restoreAnchor(...)</code></pre>
+    </div>
+
+    <div class="co tip">
+      <div class="co-icon">✓</div>
+      <div class="co-body">如果你现在要直接去读源码，最推荐的顺序是：<strong><code>visibleRange</code> → <code>virtualItems</code> → <code>handleScroll</code> → <code>evaluateBoundaryTriggers</code> → <code>setMeasuredElement</code> → <code>updateMeasuredSize</code> → <code>defineExpose</code></strong>。</div>
+    </div>
+  </section>
+
+  <section class="sec" id="pitfalls">
+    <div class="sec-label"><span class="ln"></span>PITFALLS</div>
+    <h3>真正容易出问题的地方，不在“能不能滚”，而在“滚得稳不稳”</h3>
+    <div class="pros-cons">
+      <div class="pc pro">
+        <h4>这版已经处理到的风险</h4>
+        <ul>
+          <li>有 <code>overscan</code>，不会只渲染刚好可视区那几项。</li>
+          <li>有 <code>itemKey</code>，不会把缓存和索引死绑在一起。</li>
+          <li>有 prepend 保位和边界加载闸门，不是只能做静态列表。</li>
+        </ul>
+      </div>
+      <div class="pc con">
+        <h4>仍然要谨慎的风险</h4>
+        <ul>
+          <li>动态项里的图片晚加载，会导致再次 resize 和滚动修正。</li>
+          <li>容器宽度变化会引起文本换行，高度缓存需要重测。</li>
+          <li><code>estimateSize</code> 偏差太大时，初始滚动体验会更抖。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="co warn">
+      <div class="co-icon">!</div>
+      <div class="co-body">动态高度列表里，最常见的误判是“我已经能渲染了，所以算实现完成”。其实更难的是：异步图片、折叠面板、远程 prepend、窗口 resize 之后，滚动位置还能不能稳定。</div>
+    </div>
+  </section>
+
+  <section class="sec" id="demo">
+    <div class="sec-label"><span class="ln"></span>DEMO</div>
+    <h3>补充：你在 App.vue 里已经能看到 4 种实现形态</h3>
+    <table class="cmp-table">
+      <thead>
+        <tr><th>示例</th><th>作用</th><th>配置特点</th><th>说明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>VirtualList Fixed</code></td><td>验证基础虚拟滚动</td><td><code>{ mode: 'fixed', itemSize: 48 }</code></td><td>最适合看 overscan 和 translateY 是否正常</td></tr>
+        <tr><td><code>VirtualList Dynamic</code></td><td>验证不定高测量</td><td><code>{ mode: 'dynamic', estimateSize: 88 }</code></td><td>通过不同内容块制造高度差</td></tr>
+        <tr><td><code>VirtualList Remote Append</code></td><td>模拟向下分页</td><td><code>load-more-after + setTimeout</code></td><td>观察底部 loading 和 append 后重算</td></tr>
+        <tr><td><code>VirtualList Remote History</code></td><td>模拟向上加载历史</td><td><code>load-more-before + preserveScrollOnPrepend</code></td><td>观察 prepend 之后视口是否保位</td></tr>
+      </tbody>
+    </table>
+    <div class="code-block">
+      <div class="code-hd">
+        <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <span class="fn">App.vue / 远程 history 示例片段</span>
+      </div>
+      <pre class="code-body"><code>&lt;VirtualList
+  :items="remoteHistoryItems"
+  :height="320"
+  item-key="id"
+  :sizing="{ mode: 'dynamic', estimateSize: 80 }"
+  :overscan="4"
+  :has-more-before="historyHasMore"
+  :loading-before="historyLoading"
+  :preload-before="2"
+  preserve-scroll-on-prepend
+  @load-more-before="loadMoreBefore"
+&gt;
+  &lt;template #default="{ item, measureRef }"&gt;
+    &lt;div :ref="measureRef"&gt;...&lt;/div&gt;
+  &lt;/template&gt;
+  &lt;template #loading-before&gt;Loading history...&lt;/template&gt;
+&lt;/VirtualList&gt;</code></pre>
+    </div>
+  </section>
+
+  <section class="sec" id="interview">
+    <div class="sec-label"><span class="ln"></span>INTERVIEW</div>
+    <h3>最后：如果你要把这份实现讲给别人听，可以按这个顺序说</h3>
+    <div class="card">
+      <div class="card-hd"><div class="card-icon p">★</div><div class="card-tt">一段高质量表达</div></div>
+      <p>“这个 VirtualList 先用一个总高度容器保留整张列表的滚动空间，再根据 <code>scrollTop</code> 只渲染可视区附近的少量节点。定高模式直接通过除法求范围，不定高模式通过 <code>estimateSize + sizeMap + baseOffsets + binary search</code> 求范围。节点渲染后再通过 <code>measureRef</code> 把真实高度写回缓存，并在必要时用 anchor 快照修正滚动位置，避免跳动。后续还扩展了分页协作能力，用边界检测和 armed 状态防止重复触发异步加载。”</p>
+    </div>
+    <div class="qa">
+      <div class="qa-q" onclick="toggleQa(this.parentNode)">
+        <div class="qa-left"><div class="qa-badge">Q</div><strong>为什么动态高度要用二分，不直接遍历？</strong></div>
+        <span>+</span>
+      </div>
+      <div class="qa-a"><p>因为滚动过程中会频繁从 offset 反查 index。线性遍历在数据量大时成本太高，前缀偏移数组配合二分可以把这一步从 O(n) 压到 O(log n)。</p></div>
+    </div>
+    <div class="qa">
+      <div class="qa-q" onclick="toggleQa(this.parentNode)">
+        <div class="qa-left"><div class="qa-badge">Q</div><strong>为什么还要 estimateSize，不能等测量完再显示吗？</strong></div>
+        <span>+</span>
+      </div>
+      <div class="qa-a"><p>不能。没有估算值就没法提前算总高度和初始滚动区间，列表会在首屏阶段失去稳定的滚动空间。estimate 是动态列表的第一层近似模型。</p></div>
+    </div>
+    <div class="qa">
+      <div class="qa-q" onclick="toggleQa(this.parentNode)">
+        <div class="qa-left"><div class="qa-badge">Q</div><strong>为什么分页能力不直接把 fetcher 写进组件？</strong></div>
+        <span>+</span>
+      </div>
+      <div class="qa-a"><p>因为请求协议、cursor、错误态、缓存策略都属于数据层。VirtualList 只需要知道“接近边界了”“当前是否在 loading”“布局上要不要给 loading 区留空间”。这样组件才不会和业务耦合死。</p></div>
+    </div>
+    <div class="qa">
+      <div class="qa-q" onclick="toggleQa(this.parentNode)">
+        <div class="qa-left"><div class="qa-badge">Q</div><strong>如果最后让我总结：定高、不定高、异步三种虚拟列表分别是怎么跑起来的？</strong></div>
+        <span>+</span>
+      </div>
+      <div class="qa-a">
+        <div class="answer-block fixed">
+          <h5>定高模式</h5>
+          <ol>
+            <li>父组件先给出稳定输入：<code>items</code>、<code>height</code>、<code>itemKey</code>、<code>itemSize</code>。这里最关键的是 <code>itemSize</code>，因为它不是“参考值”，而是后面所有 range 和 offset 计算的数学基础。</li>
+            <li>组件内部维护一个 <code>scrollOffset</code>。用户每滚动一次，<code>handleScroll</code> 就更新这个值。这个值一变，后面一整套 computed 都会跟着动。</li>
+            <li>因为每项高度固定，所以组件可以直接用除法算范围：<code>startIndex = floor(scrollTop / itemSize)</code>，<code>endIndex</code> 则由视口高度换算出来。然后再往前后各扩几项 overscan，得到真正的渲染范围。</li>
+            <li>拿到范围后，组件并不会把整张列表都挂出来，而是只生成这几十个虚拟项。每一项通过 <code>translateY(index * itemSize)</code> 放到它应该在的位置。</li>
+            <li>同时内部还保留了一个总高度容器，等于 <code>items.length * itemSize</code>。这就是为什么用户看到的滚动条长度仍然像是在滚完整列表，但 DOM 实际上只有一小段。</li>
+          </ol>
+        </div>
+
+        <div class="answer-block dynamic">
+          <h5>不定高模式</h5>
+          <ol>
+            <li>父组件传入 <code>estimateSize</code>。这一步很重要，因为在真实高度还没测出来之前，组件至少得先有一个“初始世界模型”，不然总高度、初始滚动区间、首屏定位都会失真。</li>
+            <li>组件会优先从 <code>sizeMap</code> 里读真实缓存；没有缓存时就退回到 <code>estimateSize</code>。基于这组“当前可用高度”，它会生成 <code>baseSizes</code> 和 <code>baseOffsets</code>。其中 <code>baseOffsets</code> 可以理解成“每一项顶部距离列表起点多远”的前缀偏移数组。</li>
+            <li>滚动发生时，组件不能再像定高那样直接除法，而是要在 <code>baseOffsets</code> 里用二分查找，把当前的 <code>scrollOffset</code> 映射回某一项索引。这样才能知道当前可视区从哪一项开始。</li>
+            <li>真正渲染出来的每一项，组件都会通过 slot 把 <code>measureRef</code> 传给父层模板。<strong><code>measureRef</code> 的作用不是渲染，而是把“真正承载高度的 DOM”交回 VirtualList。</strong> 组件拿到这个 DOM 后，会在 <code>setMeasuredElement</code> 里保存它、测量它，必要时还会用 <code>ResizeObserver</code> 持续观察它后续有没有变高或变矮，比如图片加载、折叠展开、文本换行。</li>
+            <li>一旦测到真实高度，组件就会把新高度写进 <code>sizeMap</code>，然后整套 <code>baseSizes / baseOffsets / totalSize</code> 会重新计算。这时最大的问题不是“能不能算出来”，而是“用户会不会看到页面跳一下”。</li>
+          </ol>
+        </div>
+
+        <div class="answer-block anchor">
+          <h5>Anchor 快照为什么能避免跳动</h5>
+          <ol>
+            <li>用户当前看到的内容，本质上是“第一个可见 item + 这个 item 内部的某个像素偏移”。组件把这件事记录成一个 anchor 快照：例如当前视口第一个可见 item 的 key 是谁，以及视口顶部距离它的顶部还有多少像素，这个像素差就是 <code>intraOffset</code>。</li>
+            <li>如果某个发生高度变化的 item 在当前视口上方，那么上方累计高度会变，下面所有项的 offset 都会整体下移或上移。换句话说，<code>scrollTop</code> 不变的话，用户看到的内容其实已经不是刚才那一块了。</li>
+            <li>组件这时不会硬保留原来的 <code>scrollTop</code>，而是会去找“刚才那个 anchor key 现在新的 offset 是多少”，然后再把原来的 <code>intraOffset</code> 加回去，得到新的目标滚动位置。原因很简单：<code>scrollTop</code> 表示的是“视口顶部距离整个列表起点多远”，而 <code>anchor offset + intraOffset</code> 表示的是“视口顶部距离当前这条锚点内容多远”。后者才能真正描述用户正在看的位置。</li>
+            <li>恢复公式可以理解成：<code>新的 scrollTop = anchor 这项现在的顶部 offset + 之前记录的 intraOffset</code>。例如原来第 20 个商品卡片的顶部在 <code>1200px</code>，当前 <code>scrollTop = 1218px</code>，说明用户现在看到的是“第 20 张卡片内部往下 18px 的位置”，这时 <code>intraOffset = 18</code>。如果上方某张卡片变高了，导致第 20 张卡片的顶部变成了 <code>1240px</code>，那新的滚动位置就应该是 <code>1240 + 18 = 1258px</code>。这样用户看到的仍然是“第 20 张卡片内部往下 18px 的位置”。</li>
+            <li><strong>这就是它为什么能避免跳动：</strong> 它不是在保 scrollTop，而是在保“用户正在看的那块内容”。对用户来说，视口里的商品卡片或消息气泡还在原地，只是系统悄悄把滚动值调了一下去抵消上方高度变化。</li>
+            <li><strong>Anchor 最常见的应用场景有两个：</strong> 第一是向上 <code>prepend</code> 历史数据后，保住原来视口里的那条内容；第二是 dynamic 模式里，上方某个 item 因为图片加载、折叠展开、宽度变化而改变高度后，保住原来视口里的那条内容。只要是“上方累计高度变了，但当前阅读位置不应该变”，就适合用 anchor。</li>
+            <li><strong>Anchor 什么时候会真正触发：</strong> 当前实现里并不是所有更新都触发它。真正会触发的通常是两类情况：一类是数组前面插入了新数据，并且开启了 <code>preserveScrollOnPrepend</code>；另一类是 dynamic 模式下，位于当前视口上方的 item 被重新测量后高度发生变化。只有这些情况会让“当前视口上方累计高度”变化得足以影响阅读位置。</li>
+          </ol>
+        </div>
+
+        <div class="answer-block async">
+          <h5>异步分页模式</h5>
+          <ol>
+            <li>父组件先维护远程数据状态：<code>items</code>、<code>page</code> 或 <code>cursor</code>、<code>hasMoreBefore/After</code>、<code>loadingBefore/After</code>。这些状态永远属于父组件，因为它们本质上是数据层状态，不是虚拟渲染状态。</li>
+            <li>组件只负责在滚动过程中判断“现在是不是接近边界了”。它不是看是否真的滚到最后一项，而是看 overscan 后的范围是否接近预取阈值。这里的阈值就是 <code>preloadBefore</code> / <code>preloadAfter</code>，默认是 <code>0</code>；如果你传 <code>preloadAfter = 6</code>，就表示离底部还差 6 项时就可以提前请求。这样可以提前请求，避免用户真的滚到底时才开始等网络。</li>
+            <li>当组件发现接近顶部或底部后，还不会立刻无脑触发。它还会检查几个条件：这个方向上是否还有更多数据、当前是不是已经在 loading、这个方向的 armed 闸门是不是打开的。只有都满足时，才会真正 <code>emit('load-more-before')</code> 或 <code>emit('load-more-after')</code>。</li>
+            <li>父组件监听这个自定义事件后，才真正去发请求。比如收到 <code>load-more-after</code>，就请求下一页商品，然后把结果 append 到数组尾部；收到 <code>load-more-before</code>，就请求更早的数据，然后 prepend 到数组头部。组件自己不碰接口，也不关心你是 page 分页还是 cursor 分页。</li>
+            <li>请求回来后，父组件更新数组和 loading 状态，组件再重新计算总高度、可视区和边界状态。append 场景通常只需要扩高度并重算范围；prepend 场景更复杂，因为数组头部插了新数据，会触发 <code>preserveScrollOnPrepend</code> 和 anchor 恢复，让用户原来看到的那条商品记录尽量留在原位。</li>
+          </ol>
+        </div>
+
+        <p><strong>如果要一句话收尾：</strong></p>
+        <p>定高模式靠“固定公式”运行，不定高模式靠“估算 + 测量 + 缓存 + 修正”运行，异步模式则是在前两者的基础上，再加一层“边界感知 + 自定义事件 + 父组件请求协作 + prepend/append 后的稳定恢复”。</p>
+      </div>
+    </div>
+  </section>
+</div>
+</main>
+
+<script>
+function nav(link){
+  document.querySelectorAll('.nl').forEach(function(item){item.classList.remove('active')});
+  link.classList.add('active');
+  if (window.innerWidth <= 900) {
+    document.querySelector('.sidebar').classList.remove('open');
+  }
+}
+function toggleQa(node){
+  node.classList.toggle('open');
+}
+window.addEventListener('scroll', function(){
+  var sections = document.querySelectorAll('.sec[id]');
+  var links = document.querySelectorAll('.nl');
+  var current = '';
+  sections.forEach(function(section){
+    var top = section.offsetTop - 80;
+    if (window.scrollY >= top) current = section.id;
+  });
+  links.forEach(function(link){
+    link.classList.toggle('active', link.getAttribute('href') === '#' + current);
+  });
+});
+</script>
+</body>
+</html>

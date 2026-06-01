@@ -62,6 +62,22 @@ const handleItemClick=(item: NameType)=>{
     emits('change',_activeNames)
 }
 
+// const handleItemClick=(item:NameType)=>{
+//     if(props.accordion){
+//         activeNames.value=[activeNames.value[0]==item?'':item]
+//     }else{
+//         const index=activeNames.value.indexOf(item)
+//         if (index>-1){
+//             activeNames.value.splice(index,1)
+//         }else{
+//             activeNames.value.push(item)
+//         }
+//     }
+
+//     emits('update:modelValue',activeNames.value)
+//     emits('change',activeNames.value)
+// }
+
 // 这里为什么使用provide和inject？
 provide(collapseContextKey,{
     activeNames,
