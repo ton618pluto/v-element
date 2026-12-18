@@ -36,6 +36,15 @@ const items = Array.from({ length: 20 }, (_, index) => ({
   size: 30 + (index % 3) * 10
 }))
 
+let rafCallbacks: FrameRequestCallback[] = []
+
+async function flushAnimationFrame() {
+  const callbacks = rafCallbacks
+  rafCallbacks = []
+  callbacks.forEach(callback => callback(performance.now()))
+  await nextTick()
+}
+
 function mountFixedList(extraProps = {}, extraOptions: Record<string, any> = {}) {
   return mount(VirtualList, {
     props: {
@@ -53,7 +62,13 @@ function mountFixedList(extraProps = {}, extraOptions: Record<string, any> = {})
 
 beforeEach(() => {
   MockResizeObserver.instances = []
+  rafCallbacks = []
   vi.stubGlobal('ResizeObserver', MockResizeObserver)
+  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+    rafCallbacks.push(callback)
+    return rafCallbacks.length
+  })
+  vi.stubGlobal('cancelAnimationFrame', vi.fn())
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
     const raw = this.style.height || this.dataset.height || '0'
     const height = Number.parseFloat(raw) || 0
@@ -97,6 +112,7 @@ describe('VirtualList.vue', () => {
     viewport.scrollTop = 160
 
     await wrapper.find('.vk-virtual-list').trigger('scroll')
+    await flushAnimationFrame()
 
     expect((wrapper.emitted('scroll') ?? []).length).toBeGreaterThan(0)
     const rangePayload = wrapper.emitted('range-change')?.at(-1)?.[0] as { startIndex: number }
@@ -220,6 +236,7 @@ describe('VirtualList.vue', () => {
 
     await wrapper.find('.vk-virtual-list').trigger('scroll')
     await wrapper.find('.vk-virtual-list').trigger('scroll')
+    await flushAnimationFrame()
 
     expect(wrapper.emitted('load-more-after')?.length).toBe(1)
   })
@@ -234,6 +251,7 @@ describe('VirtualList.vue', () => {
     viewport.scrollTop = 680
 
     await wrapper.find('.vk-virtual-list').trigger('scroll')
+    await flushAnimationFrame()
     expect(wrapper.emitted('load-more-after')).toBeFalsy()
 
     await wrapper.setProps({ loadingAfter: false })

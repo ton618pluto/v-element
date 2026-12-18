@@ -138,6 +138,8 @@ const afterBoundaryArmed = ref(true)
 const previousKeys = ref<VirtualListKey[]>([])
 const currentAnchorSnapshot = ref<AnchorSnapshot | null>(null)
 let scrollEndTimer: ReturnType<typeof setTimeout> | null = null
+let scrollRaf: number | null = null
+let latestScrollOffset = 0
 let pendingAnchorCorrection = false
 
 const itemIndexByKey = computed(() => {
@@ -311,6 +313,9 @@ onBeforeUnmount(() => {
   if (scrollEndTimer) {
     clearTimeout(scrollEndTimer)
   }
+  if (scrollRaf !== null) {
+    cancelAnimationFrame(scrollRaf)
+  }
 })
 
 function normalizeSize(value: number | string) {
@@ -420,12 +425,19 @@ function handleScroll(event: Event) {
   if (props.disabled) return
 
   const target = event.target as HTMLDivElement
-  scrollOffset.value = target.scrollTop
-  viewportSize.value = getViewportSize()
-  refreshAnchorSnapshot()
-  emitScroll(true)
-  evaluateBoundaryTriggers()
+  latestScrollOffset = target.scrollTop
   scheduleScrollEnd()
+
+  if (scrollRaf !== null) return
+
+  scrollRaf = requestAnimationFrame(() => {
+    scrollRaf = null
+    scrollOffset.value = latestScrollOffset
+    viewportSize.value = getViewportSize()
+    refreshAnchorSnapshot()
+    emitScroll(true)
+    evaluateBoundaryTriggers()
+  })
 }
 
 function emitScroll(active: boolean) {
